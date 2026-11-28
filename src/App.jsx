@@ -280,26 +280,56 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let played = false;
+
     const play = () => {
+      if (played) return;
+      played = true;
       try {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (!AudioContext) return;
         const ctx = new AudioContext();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(330, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.28);
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.07, ctx.currentTime + 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.36);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.38);
+        // Resume is required on mobile after a user gesture
+        const doPlay = () => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(330, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.28);
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.07, ctx.currentTime + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.36);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.38);
+        };
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(doPlay).catch(() => {});
+        } else {
+          doPlay();
+        }
       } catch {}
     };
+
+    // On desktop: auto-play after 1.3s (usually allowed)
+    // On mobile: wait for the first user interaction
     const timeout = window.setTimeout(play, 1300);
-    return () => window.clearTimeout(timeout);
+
+    // Mobile browsers require a user gesture before AudioContext can play
+    const onInteraction = () => {
+      window.clearTimeout(timeout);
+      play();
+      window.removeEventListener('touchstart', onInteraction);
+      window.removeEventListener('pointerdown', onInteraction);
+    };
+    window.addEventListener('touchstart', onInteraction, { once: true, passive: true });
+    window.addEventListener('pointerdown', onInteraction, { once: true, passive: true });
+
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('touchstart', onInteraction);
+      window.removeEventListener('pointerdown', onInteraction);
+    };
   }, []);
 
   const copyEmail = () => {
