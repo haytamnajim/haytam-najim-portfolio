@@ -1653,20 +1653,20 @@ body.accent-change::before {
   position: fixed;
   right: 18px;
   bottom: 22px;
-  z-index: 120;
+  z-index: 150;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 9px;
+  padding: 9px 12px;
   border-radius: 999px;
-  background: rgba(10, 10, 10, 0.78);
+  background: rgba(10, 10, 10, 0.82);
   border: 1px solid var(--border-subtle);
   backdrop-filter: blur(14px);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
   animation: paletteSlide 650ms cubic-bezier(.16,1,.3,1);
 }
 body[data-theme="light"] .color-palette {
-  background: rgba(255, 255, 255, 0.90);
+  background: rgba(255, 255, 255, 0.92);
   border-color: rgba(0, 0, 0, 0.12);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
 }
@@ -1693,9 +1693,158 @@ body[data-theme="light"] .color-dot.active {
 }
 .color-dot:hover { transform: scale(1.18); }
 .color-dot.active {
-  transform: scale(1.28);
+  transform: scale(1.18);
   border-color: #fff;
-  box-shadow: 0 0 0 4px rgba(255,255,255,.08), 0 0 18px var(--dot-color);
+  box-shadow: 0 0 0 3px rgba(255,255,255,.10), 0 0 16px var(--dot-color);
+}
+
+/* Single-dot trigger + Radial Circular Color Wheel */
+.color-wheel-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.color-dot-trigger {
+  position: relative;
+  z-index: 2;
+  transform: scale(1.06);
+}
+
+.color-dot-trigger.is-open {
+  transform: scale(1.22);
+}
+
+.color-wheel-ring {
+  position: absolute;
+  right: calc(100% + 22px);
+  bottom: -10px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgba(10, 10, 14, 0.92);
+  border: 1px solid var(--accent-red-border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    0 0 28px var(--accent-red-dim),
+    inset 0 0 20px rgba(255, 255, 255, 0.04);
+  transform-origin: right center;
+  animation: wheelBloom 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 155;
+}
+
+/* Invisible hover bridge between the trigger dot and the circular wheel */
+.color-wheel-ring::before {
+  content: '';
+  position: absolute;
+  right: -28px;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+}
+
+@keyframes wheelBloom {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-35deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.color-wheel-track {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.color-wheel-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  pointer-events: none;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.45);
+}
+
+.color-wheel-hub-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--hub-color);
+  box-shadow: 0 0 10px var(--hub-color);
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.color-wheel-hub-name {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-bright);
+}
+
+.color-wheel-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 21px;
+  height: 21px;
+  transform: translate(calc(-50% + var(--wheel-x)), calc(-50% + var(--wheel-y)));
+  animation: wheelDotPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) var(--wheel-delay, 0ms) both;
+}
+
+.color-wheel-dot:hover {
+  scale: 1.28;
+  z-index: 3;
+}
+
+.color-wheel-dot.active {
+  scale: 1.2;
+}
+
+@keyframes wheelDotPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--wheel-x)), calc(-50% + var(--wheel-y))) scale(1);
+  }
+}
+
+body[data-theme="light"] .color-wheel-ring {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.18), 0 0 22px var(--accent-red-dim);
+}
+
+body[data-theme="light"] .color-wheel-track {
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+body[data-theme="light"] .color-wheel-hub {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: none;
 }
 @keyframes paletteSlide {
   from { opacity: 0; transform: translateY(18px) scale(.92); }
@@ -3972,13 +4121,42 @@ body[data-theme="light"] .ai-thought-cloud span {
     right: 50%;
     transform: translateX(50%);
     bottom: 12px;
-    gap: 6px;
-    padding: 7px 10px;
+    gap: 7px;
+    padding: 7px 11px;
     max-width: calc(100vw - 20px);
   }
   .mode-switch-btn { padding: 5px 8px; font-size: 9.5px; }
-  .color-dot { width: 18px; height: 18px; flex-shrink: 0; }
+  .color-dot { width: 20px; height: 20px; flex-shrink: 0; }
   .color-palette-label { display: none; }
+
+  .color-wheel-ring {
+    right: auto;
+    left: calc(50% + 34px);
+    bottom: calc(100% + 16px);
+    transform: translateX(-50%);
+    transform-origin: bottom center;
+    animation-name: wheelBloomMobile;
+  }
+
+  .color-wheel-ring::before {
+    right: 0;
+    left: 0;
+    top: auto;
+    bottom: -18px;
+    width: auto;
+    height: 18px;
+  }
+
+  @keyframes wheelBloomMobile {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.55) rotate(-30deg);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) scale(1) rotate(0deg);
+    }
+  }
 
   .toast-notification {
     width: calc(100vw - 32px);

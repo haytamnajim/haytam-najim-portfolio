@@ -178,6 +178,8 @@ export default function App() {
   const [theme, setTheme] = useState('dark');
   const [themePulse, setThemePulse] = useState(null);
   const [accent, setAccent] = useState('crimson');
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const [hoveredAccent, setHoveredAccent] = useState(null);
   const [flashKey, setFlashKey] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
@@ -188,6 +190,7 @@ export default function App() {
   const scrollBarRef = useRef(null);
   const firstAccent = useRef(true);
   const themePulseTimerRef = useRef(null);
+  const wheelAnchorRef = useRef(null);
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.fr;
 
@@ -421,6 +424,28 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!wheelOpen) return undefined;
+    const onPointerDown = (event) => {
+      if (wheelAnchorRef.current && !wheelAnchorRef.current.contains(event.target)) {
+        setWheelOpen(false);
+        setHoveredAccent(null);
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setWheelOpen(false);
+        setHoveredAccent(null);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [wheelOpen]);
+
+  useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (event) => {
       if (event.key === 'Escape') setMobileOpen(false);
@@ -430,6 +455,8 @@ export default function App() {
   }, [mobileOpen]);
 
   const activeLayerData = t.flagships.layerData[activeLayer];
+  const activeAccentItem = ACCENTS.find((item) => item.id === accent) || ACCENTS[0];
+  const centerAccentItem = hoveredAccent || activeAccentItem;
 
   return (
     <>
@@ -795,6 +822,78 @@ export default function App() {
       </main>
 
       <div className="color-palette" role="toolbar" aria-label={t.palette.toolbarAria}>
+        <div
+          ref={wheelAnchorRef}
+          className={`color-wheel-anchor ${wheelOpen ? 'is-open' : ''}`}
+          onPointerEnter={(e) => {
+            if (e.pointerType === 'mouse') setWheelOpen(true);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') {
+              setWheelOpen(false);
+              setHoveredAccent(null);
+            }
+          }}
+        >
+          {wheelOpen && (
+            <div className="color-wheel-ring" role="menu" aria-label={t.palette.toolbarAria}>
+              <div className="color-wheel-track" aria-hidden="true" />
+              <div
+                className="color-wheel-hub"
+                style={{ '--hub-color': centerAccentItem.value }}
+                aria-hidden="true"
+              >
+                <span className="color-wheel-hub-dot" />
+                <span className="color-wheel-hub-name">{centerAccentItem.name.toUpperCase()}</span>
+              </div>
+              {ACCENTS.map((item, idx) => {
+                const angleRad = ((-90 + (idx * 360) / ACCENTS.length) * Math.PI) / 180;
+                const radius = 44;
+                const offsetX = Math.cos(angleRad) * radius;
+                const offsetY = Math.sin(angleRad) * radius;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={accent === item.id}
+                    className={`color-dot color-wheel-dot ${accent === item.id ? 'active' : ''}`}
+                    style={{
+                      '--dot-color': item.value,
+                      '--wheel-x': `${offsetX.toFixed(1)}px`,
+                      '--wheel-y': `${offsetY.toFixed(1)}px`,
+                      '--wheel-delay': `${idx * 24}ms`,
+                    }}
+                    onClick={(e) => {
+                      setAccent(item.id);
+                      if (e.nativeEvent?.pointerType && e.nativeEvent.pointerType !== 'mouse') {
+                        setWheelOpen(false);
+                        setHoveredAccent(null);
+                      }
+                    }}
+                    onMouseEnter={() => setHoveredAccent(item)}
+                    onMouseLeave={() => setHoveredAccent(null)}
+                    aria-label={`${t.palette.accentAria} ${item.name}`}
+                    title={item.name}
+                  />
+                );
+              })}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`color-dot color-dot-trigger active ${wheelOpen ? 'is-open' : ''}`}
+            style={{ '--dot-color': activeAccentItem.value }}
+            onClick={() => setWheelOpen((open) => !open)}
+            aria-expanded={wheelOpen}
+            aria-haspopup="menu"
+            aria-label={`${t.palette.accentAria} (${activeAccentItem.name})`}
+            title={activeAccentItem.name}
+          />
+        </div>
+        <span className="color-palette-label">{t.palette.themeLabel}</span>
+        <span className="palette-sep" aria-hidden="true" />
         <button
           type="button"
           className={`mode-switch-btn ${theme === 'light' ? 'is-light' : ''} ${themePulse ? 'is-animating' : ''}`}
@@ -814,19 +913,6 @@ export default function App() {
           )}
           <span>{theme === 'light' ? t.palette.darkLabel : t.palette.lightLabel}</span>
         </button>
-        <span className="palette-sep" aria-hidden="true" />
-        <span className="color-palette-label">{t.palette.themeLabel}</span>
-        {ACCENTS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`color-dot ${accent === item.id ? 'active' : ''}`}
-            style={{ '--dot-color': item.value }}
-            onClick={() => setAccent(item.id)}
-            aria-label={`${t.palette.accentAria} ${item.name}`}
-            title={item.name}
-          />
-        ))}
       </div>
 
       {flashKey > 0 && (() => {
