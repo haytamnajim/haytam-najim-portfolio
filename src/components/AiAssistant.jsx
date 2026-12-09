@@ -153,9 +153,11 @@ function buildAssistantReply(rawQuery) {
   };
 }
 
-function renderFormattedText(text) {
-  return text.split('\n').map((line, lineIdx) => {
+function renderFormattedText(text, isStreaming = false) {
+  const lines = text.split('\n');
+  return lines.map((line, lineIdx) => {
     const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const isLastLine = lineIdx === lines.length - 1;
     return (
       <span key={lineIdx} className="ai-msg-line">
         {parts.map((part, partIdx) => {
@@ -167,12 +169,13 @@ function renderFormattedText(text) {
           }
           return <React.Fragment key={partIdx}>{part}</React.Fragment>;
         })}
+        {isStreaming && isLastLine && <span className="ai-msg-stream-caret" aria-hidden="true" />}
       </span>
     );
   });
 }
 
-function Ai3DIcon({ isOpen, isThinking, isSpeaking }) {
+function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
   const stageRef = useRef(null);
 
   const handlePointerMove = (event) => {
@@ -192,10 +195,22 @@ function Ai3DIcon({ isOpen, isThinking, isSpeaking }) {
     el.style.setProperty('--ai-ry', '0deg');
   };
 
+  const isNoting = aiPhase === 'writing' || isListening;
+  const isBusy = aiPhase === 'thinking' || isNoting || isSpeaking;
+  const badgeLabel = aiPhase === 'thinking' ? 'THINK' : isNoting ? 'NOTE' : 'AI';
+
   return (
     <div
       ref={stageRef}
-      className={`ai-3d-stage ${isOpen ? 'is-open' : ''} ${isThinking || isSpeaking ? 'is-thinking' : ''}`}
+      className={[
+        'ai-3d-stage',
+        isOpen ? 'is-open' : '',
+        isBusy ? 'is-thinking' : '',
+        isListening ? 'is-listening' : '',
+        aiPhase !== 'idle' ? `phase-${aiPhase}` : isListening ? 'phase-writing' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
       aria-hidden="true"
@@ -241,12 +256,52 @@ function Ai3DIcon({ isOpen, isThinking, isSpeaking }) {
               <path d="M12 1.5L14.4 9.6L22.5 12L14.4 14.4L12 22.5L9.6 14.4L1.5 12L9.6 9.6L12 1.5Z" />
             </svg>
           </div>
+
+          {/* Phase 1: Thinking Thought Cloud ("il réfléchit") */}
+          {aiPhase === 'thinking' && (
+            <div className="ai-3d-thought">
+              <span className="ai-thought-trail ai-thought-trail-1" />
+              <span className="ai-thought-trail ai-thought-trail-2" />
+              <div className="ai-thought-cloud">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+          )}
+
+          {/* Phase 2: Holographic Notepad & Scribbling Stylus ("il note") */}
+          {isNoting && (
+            <div className="ai-3d-notes">
+              <div className="ai-notepad">
+                <span className="ai-notepad-header" />
+                <span className="ai-notepad-line ai-notepad-line-1" />
+                <span className="ai-notepad-line ai-notepad-line-2" />
+                <span className="ai-notepad-line ai-notepad-line-3" />
+                <span className="ai-notepad-line ai-notepad-line-4" />
+              </div>
+              <div className="ai-stylus">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+                  <path
+                    d="M17.5 3.5L20.5 6.5L8.5 18.5L4 20L5.5 15.5L17.5 3.5Z"
+                    fill="currentColor"
+                    stroke="#ffffff"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M14.5 6.5L17.5 9.5" stroke="#050505" strokeWidth="1.6" strokeLinecap="round" />
+                  <circle cx="4.5" cy="19.5" r="2" fill="#ffffff" />
+                </svg>
+                <span className="ai-stylus-spark" />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <span className="ai-trigger-badge">
+      <span className={`ai-trigger-badge ${aiPhase === 'thinking' ? 'is-thinking' : isNoting ? 'is-writing' : ''}`}>
         <span className="ai-badge-dot" />
-        <span>AI</span>
+        <span>{badgeLabel}</span>
       </span>
     </div>
   );
@@ -258,21 +313,18 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
   const [typedCount, setTypedCount] = useState(0);
   const [messages, setMessages] = useState(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
-  const [isThinking, setIsThinking] = useState(false);
+  const [aiPhase, setAiPhase] = useState('idle'); // 'idle' | 'thinking' | 'writing'
   const [hasInteracted, setHasInteracted] = useState(false);
 
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
-  const replyTimerRef = useRef(null);
+  const thinkTimerRef = useRef(null);
+  const streamIntervalRef = useRef(null);
+  const isBusy = aiPhase !== 'idle';
 
   useEffect(() => {
     if (!isHovered || isOpen) {
       setTypedCount(0);
-      return undefined;
-    }
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTypedCount(HOVER_GREETING.length);
       return undefined;
     }
 
@@ -291,7 +343,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
     if (bodyRef.current) {
       bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
     }
-  }, [messages, isThinking, isOpen]);
+  }, [messages, aiPhase, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -306,36 +358,65 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    return () => {
-      if (replyTimerRef.current) window.clearTimeout(replyTimerRef.current);
-    };
-  }, []);
+  const clearTimers = () => {
+    if (thinkTimerRef.current) {
+      window.clearTimeout(thinkTimerRef.current);
+      thinkTimerRef.current = null;
+    }
+    if (streamIntervalRef.current) {
+      window.clearInterval(streamIntervalRef.current);
+      streamIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => clearTimers, []);
 
   const sendPrompt = (textToSend) => {
     const clean = textToSend.trim();
-    if (!clean || isThinking) return;
+    if (!clean || isBusy) return;
 
     setHasInteracted(true);
     const userMsg = { id: `u-${Date.now()}`, role: 'user', text: clean };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
-    setIsThinking(true);
+    setAiPhase('thinking');
 
-    if (replyTimerRef.current) window.clearTimeout(replyTimerRef.current);
-    replyTimerRef.current = window.setTimeout(() => {
+    clearTimers();
+
+    thinkTimerRef.current = window.setTimeout(() => {
       const reply = buildAssistantReply(clean);
+      const replyText = reply.text;
+      const msgId = `a-${Date.now()}`;
+
+      setAiPhase('writing');
       setMessages((prev) => [
         ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          text: reply.text,
-          actions: reply.actions,
-        },
+        { id: msgId, role: 'assistant', text: '', actions: reply.actions, isStreaming: true },
       ]);
-      setIsThinking(false);
-    }, 440);
+
+      let cursor = 0;
+      const step = Math.max(2, Math.ceil(replyText.length / 78));
+      streamIntervalRef.current = window.setInterval(() => {
+        cursor = Math.min(replyText.length, cursor + step);
+        const done = cursor >= replyText.length;
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === msgId
+              ? { ...m, text: replyText.slice(0, cursor), isStreaming: !done }
+              : m
+          )
+        );
+
+        if (done) {
+          if (streamIntervalRef.current) {
+            window.clearInterval(streamIntervalRef.current);
+            streamIntervalRef.current = null;
+          }
+          setAiPhase('idle');
+        }
+      }, 24);
+    }, 1300);
   };
 
   const handleSubmit = (event) => {
@@ -376,11 +457,21 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
   };
 
   const handleReset = () => {
-    if (replyTimerRef.current) window.clearTimeout(replyTimerRef.current);
-    setIsThinking(false);
+    clearTimers();
+    setAiPhase('idle');
     setMessages(INITIAL_MESSAGES);
     setHasInteracted(false);
   };
+
+  const activeStatus =
+    aiPhase === 'thinking'
+      ? 'thinking'
+      : aiPhase === 'writing' || (isOpen && input.trim().length > 0)
+        ? 'writing'
+        : 'idle';
+
+  const statusLabel =
+    activeStatus === 'thinking' ? 'RÉFLÉCHIT' : activeStatus === 'writing' ? 'NOTE...' : 'ONLINE';
 
   return (
     <div className="ai-assistant-root">
@@ -393,13 +484,13 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
         >
           <header className="ai-chat-header">
             <div className="ai-chat-identity">
-              <span className="ai-header-orb" aria-hidden="true">
+              <span className={`ai-header-orb ${activeStatus !== 'idle' ? `phase-${activeStatus}` : ''}`} aria-hidden="true">
                 <span className="ai-header-orb-core" />
               </span>
               <div>
                 <div className="ai-chat-title-row">
                   <span className="ai-chat-name">NOVA // AI</span>
-                  <span className="ai-chat-status">ONLINE</span>
+                  <span className={`ai-chat-status ${activeStatus !== 'idle' ? `phase-${activeStatus}` : ''}`}>{statusLabel}</span>
                 </div>
                 <div className="ai-chat-sub">Assistant Portfolio · Haitam Najim</div>
               </div>
@@ -438,8 +529,10 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
             {messages.map((msg) => (
               <div key={msg.id} className={`ai-msg ai-msg-${msg.role}`}>
                 <div className="ai-msg-bubble">
-                  <div className="ai-msg-text">{renderFormattedText(msg.text)}</div>
-                  {msg.actions && msg.actions.length > 0 && (
+                  <div className="ai-msg-text">
+                    {renderFormattedText(msg.text, msg.isStreaming)}
+                  </div>
+                  {!msg.isStreaming && msg.actions && msg.actions.length > 0 && (
                     <div className="ai-msg-actions">
                       {msg.actions.map((act, idx) => (
                         <button
@@ -457,9 +550,10 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
               </div>
             ))}
 
-            {isThinking && (
+            {aiPhase === 'thinking' && (
               <div className="ai-msg ai-msg-assistant">
                 <div className="ai-msg-bubble ai-typing-bubble" aria-label="NOVA réfléchit">
+                  <span className="ai-typing-label">Réflexion</span>
                   <span className="ai-typing-dot" />
                   <span className="ai-typing-dot" />
                   <span className="ai-typing-dot" />
@@ -475,7 +569,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
                 type="button"
                 className="ai-prompt-chip"
                 onClick={() => sendPrompt(item.query)}
-                disabled={isThinking}
+                disabled={isBusy}
               >
                 {item.label}
               </button>
@@ -496,7 +590,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
             <button
               type="submit"
               className="ai-send-btn"
-              disabled={!input.trim() || isThinking}
+              disabled={!input.trim() || isBusy}
               aria-label="Envoyer"
               title="Envoyer"
             >
@@ -523,8 +617,9 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
       >
         <Ai3DIcon
           isOpen={isOpen}
-          isThinking={isThinking}
+          aiPhase={aiPhase}
           isSpeaking={isHovered && !isOpen && typedCount < HOVER_GREETING.length}
+          isListening={isOpen && aiPhase === 'idle' && input.length > 0}
         />
         {isHovered && !isOpen && (
           <div className="ai-speech-bubble" aria-hidden="true">

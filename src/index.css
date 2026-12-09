@@ -2098,6 +2098,27 @@ body[data-theme="light"] .swarm-launch-btn {
   box-shadow: 0 0 0 1px var(--accent-red-dim), 0 8px 24px rgba(0,0,0,0.12);
 }
 
+body[data-theme="light"] .ai-trigger-badge.is-thinking,
+body[data-theme="light"] .ai-trigger-badge.is-writing,
+body[data-theme="light"] .ai-chat-status.phase-thinking,
+body[data-theme="light"] .ai-chat-status.phase-writing {
+  color: #ffffff;
+}
+
+body[data-theme="light"] .ai-trigger-badge.is-thinking .ai-badge-dot,
+body[data-theme="light"] .ai-trigger-badge.is-writing .ai-badge-dot {
+  background: #ffffff;
+}
+
+body[data-theme="light"] .ai-thought-cloud,
+body[data-theme="light"] .ai-thought-trail {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+body[data-theme="light"] .ai-thought-cloud span {
+  background: var(--accent-red);
+}
+
 @media (max-width: 768px) {
   .swarm-launch-btn {
     bottom: 70px;
@@ -2522,6 +2543,197 @@ body[data-theme="light"] .swarm-launch-btn {
   display: block;
 }
 
+/* Attentive pose while user types a prompt */
+.ai-3d-stage.is-listening .ai-3d-sphere {
+  transform: translateZ(6px) rotateX(6deg) rotateY(-14deg) scale(1.03);
+}
+
+.ai-3d-stage.is-listening .ai-3d-eyes {
+  animation: none;
+  transform: translateX(-1.5px);
+}
+
+/* Phase 1: "Il réfléchit" — unmistakable upward tilt + bright 3D thought cloud */
+.ai-assistant-root .ai-3d-stage.phase-thinking .ai-3d-sphere {
+  transform: translateZ(8px) rotateX(16deg) rotateY(14deg) rotateZ(6deg) scale(1.06);
+  animation: aiThinkTilt 0.9s ease-in-out infinite !important;
+}
+
+.ai-assistant-root .ai-3d-stage.phase-thinking .ai-3d-eyes {
+  animation: aiEyeThink 0.95s ease-in-out infinite !important;
+}
+
+.ai-assistant-root .ai-3d-stage.phase-thinking .ai-eye {
+  height: 4.5px;
+  border-radius: 999px;
+  background: var(--accent-red);
+  box-shadow: 0 0 8px var(--accent-red), 0 0 14px var(--accent-red-glow);
+}
+
+.ai-3d-thought {
+  position: absolute;
+  top: -6px;
+  left: -38px;
+  transform-style: preserve-3d;
+  transform: translateZ(34px);
+  pointer-events: none;
+  animation: aiThoughtEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.ai-thought-trail {
+  position: absolute;
+  border-radius: 50%;
+  background: #14141b;
+  border: 1.5px solid var(--accent-red);
+  box-shadow: 0 0 10px var(--accent-red-glow);
+}
+
+.ai-thought-trail-1 {
+  width: 6px;
+  height: 6px;
+  left: 30px;
+  top: 22px;
+  animation: aiThoughtTrail 0.85s ease-in-out infinite !important;
+}
+
+.ai-thought-trail-2 {
+  width: 9px;
+  height: 9px;
+  left: 22px;
+  top: 14px;
+  animation: aiThoughtTrail 0.85s ease-in-out 0.16s infinite !important;
+}
+
+.ai-thought-cloud {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: linear-gradient(155deg, #1b1b26, #0d0d13);
+  border: 1.5px solid var(--accent-red);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72), 0 0 18px var(--accent-red-glow);
+  animation: aiThoughtBob 0.95s ease-in-out infinite !important;
+}
+
+.ai-thought-cloud span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 7px var(--accent-red);
+  animation: aiTypingBounce 0.72s ease-in-out infinite !important;
+}
+
+.ai-thought-cloud span:nth-child(2) { animation-delay: 0.14s !important; }
+.ai-thought-cloud span:nth-child(3) { animation-delay: 0.28s !important; }
+
+/* Phase 2: "Il note" — leaning toward bright 3D holographic notepad + scribbling pen */
+.ai-assistant-root .ai-3d-stage.phase-writing .ai-3d-sphere {
+  transform: translateZ(8px) rotateX(-15deg) rotateY(-16deg) rotateZ(-5deg) scale(1.04);
+  animation: aiWriteNod 0.58s ease-in-out infinite !important;
+}
+
+.ai-assistant-root .ai-3d-stage.phase-writing .ai-3d-eyes {
+  animation: aiEyeWrite 0.5s ease-in-out infinite !important;
+}
+
+.ai-assistant-root .ai-3d-stage.phase-writing .ai-eye {
+  height: 5px;
+  background: #ffffff;
+  box-shadow: 0 0 8px #ffffff, 0 0 12px var(--accent-red);
+}
+
+.ai-3d-notes {
+  position: absolute;
+  left: -36px;
+  bottom: 4px;
+  transform-style: preserve-3d;
+  transform: translateZ(34px) rotateY(16deg) rotateX(6deg);
+  pointer-events: none;
+  animation: aiNotesEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.ai-notepad {
+  width: 30px;
+  height: 35px;
+  padding: 6px 5px 5px;
+  border-radius: 6px;
+  background: linear-gradient(155deg, #21212d 0%, #101017 100%);
+  border: 1.5px solid var(--accent-red);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.78),
+    0 0 18px var(--accent-red-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 3.5px;
+}
+
+.ai-notepad-header {
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent-red);
+  box-shadow: 0 0 8px var(--accent-red);
+}
+
+.ai-notepad-line {
+  display: block;
+  height: 2.2px;
+  border-radius: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 6px var(--accent-red-glow);
+  transform-origin: left center;
+}
+
+.ai-notepad-line-1 {
+  width: 100%;
+  animation: aiNoteLineWrite 0.9s ease-in-out infinite !important;
+}
+
+.ai-notepad-line-2 {
+  width: 84%;
+  animation: aiNoteLineWrite 0.9s ease-in-out 0.16s infinite !important;
+}
+
+.ai-notepad-line-3 {
+  width: 92%;
+  animation: aiNoteLineWrite 0.9s ease-in-out 0.32s infinite !important;
+}
+
+.ai-notepad-line-4 {
+  width: 64%;
+  animation: aiNoteLineWrite 0.9s ease-in-out 0.48s infinite !important;
+}
+
+.ai-stylus {
+  position: absolute;
+  top: -6px;
+  right: -13px;
+  color: var(--accent-red);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px var(--accent-red));
+  transform-origin: 4px 22px;
+  animation: aiPenScribble 0.46s ease-in-out infinite !important;
+}
+
+.ai-stylus svg {
+  display: block;
+}
+
+.ai-stylus-spark {
+  position: absolute;
+  left: 2px;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 9px #ffffff, 0 0 16px var(--accent-red);
+  animation: aiSparkPulse 0.32s ease-in-out infinite !important;
+}
+
 /* Corner AI Micro-Badge */
 .ai-trigger-badge {
   position: absolute;
@@ -2541,6 +2753,20 @@ body[data-theme="light"] .swarm-launch-btn {
   letter-spacing: 0.08em;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 10px var(--accent-red-glow);
   pointer-events: none;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.ai-trigger-badge.is-thinking,
+.ai-trigger-badge.is-writing {
+  background: var(--accent-red);
+  color: #050505;
+  transform: scale(1.06);
+}
+
+.ai-trigger-badge.is-thinking .ai-badge-dot,
+.ai-trigger-badge.is-writing .ai-badge-dot {
+  background: #050505;
+  box-shadow: none;
 }
 
 .ai-badge-dot {
@@ -2609,6 +2835,65 @@ body[data-theme="light"] .swarm-launch-btn {
 @keyframes aiCrownPulse {
   0%, 100% { transform: translateZ(24px) scale(0.92) rotate(0deg); opacity: 0.85; }
   50%      { transform: translateZ(28px) scale(1.14) rotate(12deg); opacity: 1; }
+}
+
+@keyframes aiThinkTilt {
+  0%, 100% { transform: translateZ(8px) rotateX(15deg) rotateY(12deg) rotateZ(5deg) scale(1.05); }
+  50%      { transform: translateZ(10px) rotateX(20deg) rotateY(18deg) rotateZ(9deg) scale(1.08); }
+}
+
+@keyframes aiEyeThink {
+  0%, 100% { transform: translate(-1.5px, -2.5px); }
+  50%      { transform: translate(2px, -3px); }
+}
+
+@keyframes aiThoughtEnter {
+  from { opacity: 0; transform: translateZ(16px) scale(0.7); }
+  to   { opacity: 1; transform: translateZ(34px) scale(1); }
+}
+
+@keyframes aiThoughtTrail {
+  0%, 100% { transform: scale(0.85); opacity: 0.7; }
+  50%      { transform: scale(1.2); opacity: 1; }
+}
+
+@keyframes aiThoughtBob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+@keyframes aiWriteNod {
+  0%, 100% { transform: translateZ(8px) rotateX(-14deg) rotateY(-14deg) rotateZ(-4deg) scale(1.04); }
+  50%      { transform: translateZ(8px) rotateX(-19deg) rotateY(-19deg) rotateZ(-7deg) scale(1.04); }
+}
+
+@keyframes aiEyeWrite {
+  0%, 100% { transform: translate(-2.5px, 2px); }
+  50%      { transform: translate(0.5px, 2.5px); }
+}
+
+@keyframes aiNotesEnter {
+  from { opacity: 0; transform: translateZ(16px) translateY(8px) scale(0.75); }
+  to   { opacity: 1; transform: translateZ(34px) rotateY(16deg) rotateX(6deg) scale(1); }
+}
+
+@keyframes aiNoteLineWrite {
+  0%   { transform: scaleX(0.15); opacity: 0.45; }
+  55%  { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(0.85); opacity: 0.88; }
+}
+
+@keyframes aiPenScribble {
+  0%   { transform: translate(-3px, 1px) rotate(-8deg); }
+  25%  { transform: translate(5px, 4px) rotate(8deg); }
+  50%  { transform: translate(-2px, 8px) rotate(-5deg); }
+  75%  { transform: translate(6px, 11px) rotate(9deg); }
+  100% { transform: translate(-3px, 1px) rotate(-8deg); }
+}
+
+@keyframes aiSparkPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.7); }
+  50%      { opacity: 1; transform: scale(1.25); }
 }
 
 /* ==========================================================================
@@ -2850,11 +3135,43 @@ body[data-theme="light"] .swarm-launch-btn {
   transform: translateY(-1px);
 }
 
+.ai-header-orb.phase-thinking .ai-header-orb-core,
+.ai-header-orb.phase-writing .ai-header-orb-core {
+  animation-duration: 0.65s;
+}
+
+.ai-chat-status.phase-thinking,
+.ai-chat-status.phase-writing {
+  background: var(--accent-red);
+  color: #050505;
+}
+
+.ai-msg-stream-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.16em;
+  border-radius: 1px;
+  background: var(--accent-red);
+  box-shadow: 0 0 8px var(--accent-red);
+  animation: aiCaretBlink 0.7s steps(2, start) infinite;
+}
+
 .ai-typing-bubble {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 12px 14px;
+  padding: 10px 14px;
+}
+
+.ai-typing-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-red);
+  letter-spacing: 0.06em;
+  margin-right: 3px;
 }
 
 .ai-typing-dot {
@@ -3040,6 +3357,27 @@ body[data-theme="light"] .ai-chat-input {
   color: var(--text-bright);
 }
 
+body[data-theme="light"] .ai-trigger-badge.is-thinking,
+body[data-theme="light"] .ai-trigger-badge.is-writing,
+body[data-theme="light"] .ai-chat-status.phase-thinking,
+body[data-theme="light"] .ai-chat-status.phase-writing {
+  color: #ffffff;
+}
+
+body[data-theme="light"] .ai-trigger-badge.is-thinking .ai-badge-dot,
+body[data-theme="light"] .ai-trigger-badge.is-writing .ai-badge-dot {
+  background: #ffffff;
+}
+
+body[data-theme="light"] .ai-thought-cloud,
+body[data-theme="light"] .ai-thought-trail {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+body[data-theme="light"] .ai-thought-cloud span {
+  background: var(--accent-red);
+}
+
 @media (max-width: 768px) {
   .ai-assistant-root {
     bottom: 74px;
@@ -3071,22 +3409,66 @@ body[data-theme="light"] .ai-chat-input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-3d-ambient,
-  .ai-3d-shadow,
-  .ai-3d-float,
-  .ai-3d-ring-1,
-  .ai-3d-ring-2,
-  .ai-3d-ring-3,
-  .ai-3d-scanline,
-  .ai-3d-eyes,
-  .ai-eye,
-  .ai-3d-wave span,
-  .ai-3d-crown,
-  .ai-badge-dot,
-  .ai-header-orb-core,
-  .ai-typing-dot,
-  .ai-speech-caret.is-done {
-    animation: none !important;
+  .ai-assistant-root .ai-3d-float {
+    animation-duration: 3.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-3d-ring-1 {
+    animation-duration: 6.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-3d-ring-2 {
+    animation-duration: 8.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-3d-stage.phase-thinking .ai-3d-sphere,
+  .ai-assistant-root .ai-3d-stage.phase-thinking .ai-3d-eyes,
+  .ai-assistant-root .ai-thought-cloud {
+    animation-duration: 0.95s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-thought-trail-1,
+  .ai-assistant-root .ai-thought-trail-2 {
+    animation-duration: 0.85s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-thought-cloud span,
+  .ai-assistant-root .ai-typing-dot {
+    animation-duration: 0.72s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-3d-stage.phase-writing .ai-3d-sphere {
+    animation-duration: 0.58s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-3d-stage.phase-writing .ai-3d-eyes {
+    animation-duration: 0.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-notepad-line {
+    animation-duration: 0.9s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-stylus {
+    animation-duration: 0.46s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-stylus-spark {
+    animation-duration: 0.32s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-3d-wave span {
+    animation-duration: 0.65s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-eye {
+    animation-duration: 4.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .ai-assistant-root .ai-msg-stream-caret,
+  .ai-assistant-root .ai-speech-caret.is-done {
+    animation-duration: 0.7s !important;
+    animation-iteration-count: infinite !important;
   }
 }
 
@@ -3133,6 +3515,27 @@ body[data-theme="light"] .ai-chat-input {
   .hud-card { padding: 18px 20px; }
   .hud-card-title { font-size: 18px; }
   .hud-card-desc { font-size: 15px; }
+}
+
+body[data-theme="light"] .ai-trigger-badge.is-thinking,
+body[data-theme="light"] .ai-trigger-badge.is-writing,
+body[data-theme="light"] .ai-chat-status.phase-thinking,
+body[data-theme="light"] .ai-chat-status.phase-writing {
+  color: #ffffff;
+}
+
+body[data-theme="light"] .ai-trigger-badge.is-thinking .ai-badge-dot,
+body[data-theme="light"] .ai-trigger-badge.is-writing .ai-badge-dot {
+  background: #ffffff;
+}
+
+body[data-theme="light"] .ai-thought-cloud,
+body[data-theme="light"] .ai-thought-trail {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+body[data-theme="light"] .ai-thought-cloud span {
+  background: var(--accent-red);
 }
 
 @media (max-width: 768px) {
