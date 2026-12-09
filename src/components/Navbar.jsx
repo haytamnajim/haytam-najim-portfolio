@@ -1,14 +1,16 @@
 import React from 'react';
 
-const NAV_LINKS = [
-  { href: '#about', label: 'Profil' },
-  { href: '#flagships', label: 'Projets' },
-  { href: '#projects', label: 'Matrix' },
-  { href: '#formation', label: 'Formation' },
-  { href: '#contact', label: 'Contact' },
-];
-
-export default function Navbar({ activeSection, theme, toggleTheme, mobileOpen, toggleMobile, closeMobile }) {
+export default function Navbar({
+  activeSection,
+  theme,
+  toggleTheme,
+  mobileOpen,
+  toggleMobile,
+  closeMobile,
+  lang,
+  onToggleLang,
+  t,
+}) {
   return (
     <header className="dock-container">
       {mobileOpen && (
@@ -18,14 +20,14 @@ export default function Navbar({ activeSection, theme, toggleTheme, mobileOpen, 
           aria-hidden="true"
         />
       )}
-      <nav className="nav-dock" aria-label="Navigation principale">
-        <a href="#hero" className="nav-brand" aria-label="HAITAM NAJIM — Accueil" onClick={closeMobile}>
+      <nav className="nav-dock" aria-label={t.navAria}>
+        <a href="#hero" className="nav-brand" aria-label={t.brandAria} onClick={closeMobile}>
           <span className="brand-monogram">HN</span>
           <span className="brand-label">HAITAM<span className="brand-dot">.</span></span>
         </a>
 
         <div className={`nav-links ${mobileOpen ? 'is-open' : ''}`}>
-          {NAV_LINKS.map((link) => (
+          {t.links.map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -39,18 +41,29 @@ export default function Navbar({ activeSection, theme, toggleTheme, mobileOpen, 
         </div>
 
         <div className="dock-right">
-          <div className="dock-status" title="Disponible pour de nouvelles opportunités">
+          <div className="dock-status" title={t.statusTitle}>
             <span className="status-dot" />
-            <span className="status-text">Available</span>
+            <span className="status-text">{t.statusText}</span>
           </div>
-          <a href="#contact" className="dock-cta" onClick={closeMobile}>DISPATCH →</a>
+          <button
+            className="lang-toggle"
+            type="button"
+            onClick={onToggleLang}
+            aria-label={t.langSwitchAria}
+            title={t.langSwitchTitle}
+          >
+            <span className={`lang-opt ${lang === 'fr' ? 'is-active' : ''}`}>FR</span>
+            <span className="lang-sep" aria-hidden="true">/</span>
+            <span className={`lang-opt ${lang === 'en' ? 'is-active' : ''}`}>EN</span>
+          </button>
+          <a href="#contact" className="dock-cta" onClick={closeMobile}>{t.dispatch}</a>
           <div className="dock-controls">
             <button
               className="theme-toggle"
               type="button"
               onClick={(e) => toggleTheme(e)}
-              aria-label={theme === 'light' ? 'Passer en thème sombre' : 'Passer en thème clair'}
-              title="Basculer thème"
+              aria-label={theme === 'light' ? t.themeDark : t.themeLight}
+              title={t.themeTitle}
             >
               {theme === 'light' ? (
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -67,7 +80,7 @@ export default function Navbar({ activeSection, theme, toggleTheme, mobileOpen, 
               className="mobile-menu-toggle"
               type="button"
               onClick={toggleMobile}
-              aria-label="Ouvrir le menu"
+              aria-label={mobileOpen ? t.menuClose : t.menuOpen}
               aria-expanded={mobileOpen}
               title="Menu"
             >

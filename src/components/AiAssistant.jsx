@@ -1,25 +1,83 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-const HOVER_GREETING = "Salut, je suis l'assistant IA de Haitam. Comment puis-je vous aider ?";
-
-const QUICK_PROMPTS = [
-  { id: 'projects', label: '🚀 Projets & IA', query: 'Quels sont les projets phares et systèmes IA de Haitam ?' },
-  { id: 'stack', label: '⚡ Stack technique', query: 'Quelle est sa stack technique complète ?' },
-  { id: 'exp', label: '💼 Expériences', query: 'Parle-moi de ses expériences chez DXC, Ark X et Casa Merchant.' },
-  { id: 'contact', label: '📬 Contact & Dispo', query: 'Comment contacter Haitam et quelles sont ses disponibilités ?' },
-];
-
-const INITIAL_MESSAGES = [
-  {
-    id: 'welcome',
-    role: 'assistant',
-    text: 'Bonjour ! Je suis **NOVA**, l’assistant IA du portfolio de **Haitam Najim**. Posez-moi une question sur ses projets, son pipeline 7-agents SAV, sa stack Full Stack & DevOps ou ses disponibilités.',
-    actions: [
-      { label: 'Explorer Flagships', type: 'scroll', target: '#flagships' },
-      { label: 'Me contacter', type: 'scroll', target: '#contact' },
+const AI_COPY = {
+  fr: {
+    hoverGreeting: "Salut, je suis l'assistant IA de Haitam. Comment puis-je vous aider ?",
+    dialogAria: 'Assistant IA NOVA — Portfolio de Haitam Najim',
+    subtitle: 'Assistant Portfolio · Haitam Najim',
+    resetTitle: 'Nouvelle conversation',
+    resetAria: 'Réinitialiser la conversation',
+    closeTitle: "Fermer l'assistant",
+    closeAria: "Fermer l'assistant IA",
+    thinkingLabel: 'Réflexion',
+    thinkingAria: 'NOVA réfléchit',
+    promptsAria: 'Questions suggérées',
+    inputPlaceholder: 'Demandez sur projets, stack, contact...',
+    inputAria: "Message pour l'assistant IA",
+    sendLabel: 'Envoyer',
+    openAria: 'Ouvrir l’assistant IA 3D',
+    closeBtnAria: 'Fermer l’assistant IA',
+    status: {
+      idle: 'ONLINE',
+      thinking: 'RÉFLÉCHIT',
+      writing: 'NOTE...',
+    },
+    quickPrompts: [
+      { id: 'projects', label: '🚀 Projets & IA', query: 'Quels sont les projets phares et systèmes IA de Haitam ?' },
+      { id: 'stack', label: '⚡ Stack technique', query: 'Quelle est sa stack technique complète ?' },
+      { id: 'exp', label: '💼 Expériences', query: 'Parle-moi de ses expériences chez DXC, Ark X et Casa Merchant.' },
+      { id: 'contact', label: '📬 Contact & Dispo', query: 'Comment contacter Haitam et quelles sont ses disponibilités ?' },
     ],
+    initialMessage: {
+      id: 'welcome',
+      role: 'assistant',
+      text: 'Bonjour ! Je suis **NOVA**, l’assistant IA du portfolio de **Haitam Najim**. Posez-moi une question sur ses projets, son pipeline 7-agents SAV, sa stack Full Stack & DevOps ou ses disponibilités.',
+      actions: [
+        { label: 'Explorer Projets', type: 'scroll', target: '#flagships' },
+        { label: 'Stack Technique', type: 'scroll', target: '#stack' },
+        { label: 'Me contacter', type: 'scroll', target: '#contact' },
+      ],
+    },
   },
-];
+  en: {
+    hoverGreeting: "Hi, I'm Haitam's AI assistant. How can I help you today?",
+    dialogAria: 'NOVA AI Assistant — Haitam Najim Portfolio',
+    subtitle: 'Portfolio Assistant · Haitam Najim',
+    resetTitle: 'New conversation',
+    resetAria: 'Reset conversation',
+    closeTitle: 'Close assistant',
+    closeAria: 'Close AI assistant',
+    thinkingLabel: 'Thinking',
+    thinkingAria: 'NOVA is thinking',
+    promptsAria: 'Suggested questions',
+    inputPlaceholder: 'Ask about projects, stack, contact...',
+    inputAria: 'Message for the AI assistant',
+    sendLabel: 'Send',
+    openAria: 'Open 3D AI assistant',
+    closeBtnAria: 'Close AI assistant',
+    status: {
+      idle: 'ONLINE',
+      thinking: 'THINKING',
+      writing: 'NOTING...',
+    },
+    quickPrompts: [
+      { id: 'projects', label: '🚀 AI & Projects', query: "What are Haitam's flagship projects and AI systems?" },
+      { id: 'stack', label: '⚡ Tech Stack', query: 'What is his full technical stack?' },
+      { id: 'exp', label: '💼 Experience', query: 'Tell me about his experience at DXC, Ark X, and Casa Merchant.' },
+      { id: 'contact', label: '📬 Contact & Availability', query: 'How can I contact Haitam and what is his availability?' },
+    ],
+    initialMessage: {
+      id: 'welcome',
+      role: 'assistant',
+      text: "Hi! I'm **NOVA**, the AI assistant for **Haitam Najim's** portfolio. Ask me anything about his projects, his 7-agent support pipeline, his Full Stack & DevOps stack, or his availability.",
+      actions: [
+        { label: 'Explore Flagships', type: 'scroll', target: '#flagships' },
+        { label: 'Tech Stack', type: 'scroll', target: '#stack' },
+        { label: 'Contact Me', type: 'scroll', target: '#contact' },
+      ],
+    },
+  },
+};
 
 function normalizeText(value) {
   return value
@@ -28,129 +86,213 @@ function normalizeText(value) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function buildAssistantReply(rawQuery) {
+function buildAssistantReply(rawQuery, lang) {
   const q = normalizeText(rawQuery.trim());
+  const isEn = lang === 'en';
 
   if (!q) {
     return {
-      text: 'Posez-moi une question sur Haitam Najim : projets IA, stack technique, expériences ou contact.',
+      text: isEn
+        ? 'Ask me anything about Haitam Najim: AI projects, technical stack, experience, or contact details.'
+        : 'Posez-moi une question sur Haitam Najim : projets IA, stack technique, expériences ou contact.',
     };
   }
 
   if (/^(bonjour|salut|hello|hi|hey|salam|bonsoir|coucou)\b/.test(q)) {
-    return {
-      text: 'Bonjour ! Ravi de vous accueillir sur le portfolio de **Haitam Najim** (Développeur Web Full Stack & AI Automation Specialist à Casablanca). Que souhaitez-vous découvrir en premier ?',
-      actions: [
-        { label: 'Projets phares', type: 'prompt', prompt: 'Quels sont les projets phares de Haitam ?' },
-        { label: 'Stack technique', type: 'prompt', prompt: 'Quelle est sa stack technique ?' },
-      ],
-    };
+    return isEn
+      ? {
+          text: 'Hello! Welcome to **Haitam Najim’s** portfolio (Full Stack Web Developer & AI Automation Specialist in Casablanca). What would you like to explore first?',
+          actions: [
+            { label: 'Flagship Projects', type: 'prompt', prompt: "What are Haitam's flagship projects?" },
+            { label: 'Tech Stack', type: 'prompt', prompt: 'What is his technical stack?' },
+          ],
+        }
+      : {
+          text: 'Bonjour ! Ravi de vous accueillir sur le portfolio de **Haitam Najim** (Développeur Web Full Stack & AI Automation Specialist à Casablanca). Que souhaitez-vous découvrir en premier ?',
+          actions: [
+            { label: 'Projets phares', type: 'prompt', prompt: 'Quels sont les projets phares de Haitam ?' },
+            { label: 'Stack technique', type: 'prompt', prompt: 'Quelle est sa stack technique ?' },
+          ],
+        };
   }
 
-  if (/(sav|7.?agent|pipeline|layer|dxc|servicenow|ocr|rag|ollama|langchain|langgraph)/.test(q)) {
-    return {
-      text: 'Chez **DXC Technology Morocco** (Fév. – Juil. 2026, Rabat), Haitam a conçu une plateforme **SAV Multi-Agents** orchestrant **7 agents IA spécialisés** :\n• **L1 Réception** : Email, Outlook & ServiceNow\n• **L2 OCR Vision** : extraction documentaire\n• **L3 RAG** : contexte métier augmenté\n• **L4 Règles métier** : priorisation & SLA\n• **L5 LLM** : génération contrôlée via Ollama\n• **L6 ITSM Sync** : ServiceNow bi-directionnel + JWT\n• **L7 Escalade** : relance & suivi SLA/CSAT\n\nStack : `React 19`, `FastAPI`, `Ollama`, `LangChain/LangGraph`.',
-      actions: [
-        { label: 'Inspecter les 7 couches', type: 'scroll', target: '#flagships' },
-      ],
-    };
+  if (/(sav|7.?agent|pipeline|layer|dxc|servicenow|ocr|rag|ollama|langchain|langgraph|support)/.test(q)) {
+    return isEn
+      ? {
+          text: 'At **DXC Technology Morocco** (Feb – Jul 2026, Rabat), Haitam engineered a **Multi-Agent Support Platform** orchestrating **7 specialized AI agents**:\n• **L1 Intake**: Email, Outlook & ServiceNow\n• **L2 OCR Vision**: automated document extraction\n• **L3 RAG**: domain-augmented context\n• **L4 Rules Engine**: prioritization & SLA routing\n• **L5 LLM**: controlled generation via Ollama\n• **L6 ITSM Sync**: bi-directional ServiceNow + JWT\n• **L7 Escalation**: follow-ups & SLA/CSAT monitoring\n\nStack: `React 19`, `FastAPI`, `Ollama`, `LangChain/LangGraph`.',
+          actions: [{ label: 'Inspect 7 Layers', type: 'scroll', target: '#flagships' }],
+        }
+      : {
+          text: 'Chez **DXC Technology Morocco** (Fév. – Juil. 2026, Rabat), Haitam a conçu une plateforme **SAV Multi-Agents** orchestrant **7 agents IA spécialisés** :\n• **L1 Réception** : Email, Outlook & ServiceNow\n• **L2 OCR Vision** : extraction documentaire\n• **L3 RAG** : contexte métier augmenté\n• **L4 Règles métier** : priorisation & SLA\n• **L5 LLM** : génération contrôlée via Ollama\n• **L6 ITSM Sync** : ServiceNow bi-directionnel + JWT\n• **L7 Escalade** : relance & suivi SLA/CSAT\n\nStack : `React 19`, `FastAPI`, `Ollama`, `LangChain/LangGraph`.',
+          actions: [{ label: 'Inspecter les 7 couches', type: 'scroll', target: '#flagships' }],
+        };
   }
 
-  if (/(onboardpro|rh|saas|supabase|qdrant|next)/.test(q)) {
-    return {
-      text: '**OnboardPro** (Ark-X Talent Solutions, Déc. 2025) est une plateforme SaaS RH & onboarding incluant :\n• Matching de compétences intelligent\n• GED sécurisée & workflows RH Managers\n• Recherche sémantique vectorielle\n\nStack : `Next.js 16`, `React 19`, `TypeScript`, `Tailwind CSS v4`, `Supabase PostgreSQL + RLS`, `Qdrant` et `Docker Compose`.',
-      actions: [
-        { label: 'Voir le projet', type: 'scroll', target: '#flagships' },
-      ],
-    };
+  if (/(onboardpro|rh|\bhr\b|saas|supabase|qdrant|next)/.test(q)) {
+    return isEn
+      ? {
+          text: '**OnboardPro** (Ark-X Talent Solutions, Dec 2025) is an HR & onboarding SaaS platform featuring:\n• Intelligent skill matching\n• Secure document management & HR Manager workflows\n• Vector-powered semantic search\n\nStack: `Next.js 16`, `React 19`, `TypeScript`, `Tailwind CSS v4`, `Supabase PostgreSQL + RLS`, `Qdrant`, and `Docker Compose`.',
+          actions: [{ label: 'View Project', type: 'scroll', target: '#flagships' }],
+        }
+      : {
+          text: '**OnboardPro** (Ark-X Talent Solutions, Déc. 2025) est une plateforme SaaS RH & onboarding incluant :\n• Matching de compétences intelligent\n• GED sécurisée & workflows RH Managers\n• Recherche sémantique vectorielle\n\nStack : `Next.js 16`, `React 19`, `TypeScript`, `Tailwind CSS v4`, `Supabase PostgreSQL + RLS`, `Qdrant` et `Docker Compose`.',
+          actions: [{ label: 'Voir le projet', type: 'scroll', target: '#flagships' }],
+        };
   }
 
-  if (/(ark|n8n|zapier|make|workflow|automation|automatisation|casa merchant|stock)/.test(q)) {
-    return {
-      text: 'Côté automatisation & web temps réel :\n• **Ark X** (Oct. 2025 – Mars 2026, Casablanca) : conception de workflows IA et automatisation de processus internes avec `n8n`, API IA, Make/Zapier et outils cloud.\n• **Casa Merchant** (Avr. – Mai 2025, Casablanca) : analyse du site e-commerce et mise en place d’une solution dynamique de disponibilité de stock en temps réel.',
-      actions: [
-        { label: 'Voir les expériences', type: 'scroll', target: '#flagships' },
-      ],
-    };
+  if (/(ark|n8n|zapier|make|workflow|automation|automatisation|casa merchant|stock|inventory)/.test(q)) {
+    return isEn
+      ? {
+          text: 'On automation & real-time commerce:\n• **Ark X** (Oct 2025 – Mar 2026, Casablanca): built AI workflows and internal process automation with `n8n`, AI APIs, Make/Zapier, and cloud tools.\n• **Casa Merchant** (Apr – May 2025, Casablanca): analyzed the storefront and engineered a live real-time inventory availability solution.',
+          actions: [{ label: 'View Experience', type: 'scroll', target: '#flagships' }],
+        }
+      : {
+          text: 'Côté automatisation & web temps réel :\n• **Ark X** (Oct. 2025 – Mars 2026, Casablanca) : conception de workflows IA et automatisation de processus internes avec `n8n`, API IA, Make/Zapier et outils cloud.\n• **Casa Merchant** (Avr. – Mai 2025, Casablanca) : analyse du site e-commerce et mise en place d’une solution dynamique de disponibilité de stock en temps réel.',
+          actions: [{ label: 'Voir les expériences', type: 'scroll', target: '#flagships' }],
+        };
   }
 
-  if (/(experience|parcours pro|stage|travail|entreprise|mission|carriere)/.test(q)) {
-    return {
-      text: 'Haitam cumule **3 expériences clés** :\n1. **DXC Technology Morocco** (2026) — Data Science & AI Automation (Pipeline SAV 7 agents IA)\n2. **Ark X** (2025–2026) — AI Workflow & Automation (`n8n`, API IA, OnboardPro SaaS RH)\n3. **Casa Merchant** (2025) — Solution Full Stack de gestion de stock en temps réel.',
-      actions: [
-        { label: 'Section Projets', type: 'scroll', target: '#flagships' },
-        { label: 'Systems Matrix', type: 'scroll', target: '#projects' },
-      ],
-    };
+  if (/(experience|parcours pro|stage|travail|entreprise|mission|carriere|background|career)/.test(q)) {
+    return isEn
+      ? {
+          text: 'Haitam has **3 key industry experiences**:\n1. **DXC Technology Morocco** (2026) — Data Science & AI Automation (7-Agent Support Pipeline)\n2. **Ark X** (2025–2026) — AI Workflow & Automation (`n8n`, AI APIs, OnboardPro HR SaaS)\n3. **Casa Merchant** (2025) — Full Stack Real-Time Inventory Management.',
+          actions: [
+            { label: 'Projects Section', type: 'scroll', target: '#flagships' },
+            { label: 'Systems Matrix', type: 'scroll', target: '#projects' },
+          ],
+        }
+      : {
+          text: 'Haitam cumule **3 expériences clés** :\n1. **DXC Technology Morocco** (2026) — Data Science & AI Automation (Pipeline SAV 7 agents IA)\n2. **Ark X** (2025–2026) — AI Workflow & Automation (`n8n`, API IA, OnboardPro SaaS RH)\n3. **Casa Merchant** (2025) — Solution Full Stack de gestion de stock en temps réel.',
+          actions: [
+            { label: 'Section Projets', type: 'scroll', target: '#flagships' },
+            { label: 'Systems Matrix', type: 'scroll', target: '#projects' },
+          ],
+        };
   }
 
   if (/(projet|project|matrix|portfolio|realisation|system|flagship)/.test(q)) {
-    return {
-      text: 'Voici les principaux systèmes déployés par Haitam :\n• **SAV Multi-Agents** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Stock en temps réel** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
-      actions: [
-        { label: 'Voir Flagships', type: 'scroll', target: '#flagships' },
-        { label: 'Ouvrir Matrix', type: 'scroll', target: '#projects' },
-      ],
-    };
+    return isEn
+      ? {
+          text: 'Here are the core systems deployed by Haitam:\n• **Multi-Agent Support** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Real-Time Inventory** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
+          actions: [
+            { label: 'View Flagships', type: 'scroll', target: '#flagships' },
+            { label: 'Open Matrix', type: 'scroll', target: '#projects' },
+          ],
+        }
+      : {
+          text: 'Voici les principaux systèmes déployés par Haitam :\n• **SAV Multi-Agents** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Stock en temps réel** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
+          actions: [
+            { label: 'Voir Flagships', type: 'scroll', target: '#flagships' },
+            { label: 'Ouvrir Matrix', type: 'scroll', target: '#projects' },
+          ],
+        };
   }
 
   if (/(stack|competence|techno|skill|langage|framework|react|node|laravel|docker|devops|python|php)/.test(q)) {
-    return {
-      text: 'Stack technique complète de Haitam :\n• **Frontend** : `React 19`, `Next.js 16`, `TypeScript`, `JavaScript`, `Tailwind CSS v4`\n• **Backend & API** : `Node.js`, `FastAPI`, `Python`, `Laravel`, `PHP`\n• **IA & Automation** : `LangChain/LangGraph`, `Ollama`, `RAG`, `OCR Vision`, `n8n`, `Make`, `Zapier`\n• **Data & DevOps** : `Supabase`, `PostgreSQL (RLS)`, `MongoDB`, `Qdrant`, `Docker Compose`, `CI/CD`, `Prometheus`, `JWT`.',
-      actions: [
-        { label: 'Voir Systems Matrix', type: 'scroll', target: '#projects' },
-      ],
-    };
+    return isEn
+      ? {
+          text: 'Haitam’s full technical stack:\n• **Frontend**: `React 19`, `Next.js 16`, `TypeScript`, `JavaScript`, `Tailwind CSS v4`\n• **Backend & APIs**: `Node.js`, `FastAPI`, `Python`, `Laravel`, `PHP`\n• **AI & Automation**: `LangChain/LangGraph`, `Ollama`, `RAG`, `OCR Vision`, `n8n`, `Make`, `Zapier`\n• **Data & DevOps**: `Supabase`, `PostgreSQL (RLS)`, `MongoDB`, `Qdrant`, `Docker Compose`, `CI/CD`, `Prometheus`, `JWT`.',
+          actions: [
+            { label: 'View Tech Stack', type: 'scroll', target: '#stack' },
+            { label: 'Systems Matrix', type: 'scroll', target: '#projects' },
+          ],
+        }
+      : {
+          text: 'Stack technique complète de Haitam :\n• **Frontend** : `React 19`, `Next.js 16`, `TypeScript`, `JavaScript`, `Tailwind CSS v4`\n• **Backend & API** : `Node.js`, `FastAPI`, `Python`, `Laravel`, `PHP`\n• **IA & Automation** : `LangChain/LangGraph`, `Ollama`, `RAG`, `OCR Vision`, `n8n`, `Make`, `Zapier`\n• **Data & DevOps** : `Supabase`, `PostgreSQL (RLS)`, `MongoDB`, `Qdrant`, `Docker Compose`, `CI/CD`, `Prometheus`, `JWT`.',
+          actions: [
+            { label: 'Voir Stack Technique', type: 'scroll', target: '#stack' },
+            { label: 'Voir Systems Matrix', type: 'scroll', target: '#projects' },
+          ],
+        };
   }
 
-  if (/(formation|etude|diplome|ecole|faculte|licence|ofppt|bac|certif|ibm|meta|aws|mongodb|langue)/.test(q)) {
-    return {
-      text: 'Formation & Certifications :\n• **Licence Pro Full Stack & DevOps** (2025–2026) — Faculté des Sciences Ain Chock, Casablanca\n• **Technicien Spécialisé Web Full Stack** (2023–2025) — OFPPT NTIC 2 SM\n• **Certifications** : IBM (Mobile App, JS, DevOps), Meta (React & JS), AWS Cloud Essentials, MongoDB CRUD, Board Infinity Laravel & PHP.\n• **Langues** : Français (avancé), Arabe (avancé), Anglais (intermédiaire).',
-      actions: [
-        { label: 'Voir Formation', type: 'scroll', target: '#formation' },
-      ],
-    };
+  if (/(formation|etude|diplome|ecole|faculte|licence|ofppt|bac|certif|ibm|meta|aws|mongodb|education|degree)/.test(q)) {
+    return isEn
+      ? {
+          text: 'Education & Certifications:\n• **Professional Bachelor — Full Stack & DevOps** (2025–2026) — Faculty of Sciences Ain Chock, Casablanca\n• **Specialized Technician — Full Stack Web** (2023–2025) — OFPPT NTIC 2 SM\n• **Certifications**: IBM (Mobile App, JS, DevOps), Meta (React & JS), AWS Cloud Essentials, MongoDB CRUD, Board Infinity Laravel & PHP.\n• **Languages**: French (advanced), Arabic (advanced), English (intermediate).',
+          actions: [{ label: 'View Education', type: 'scroll', target: '#formation' }],
+        }
+      : {
+          text: 'Formation & Certifications :\n• **Licence Pro Full Stack & DevOps** (2025–2026) — Faculté des Sciences Ain Chock, Casablanca\n• **Technicien Spécialisé Web Full Stack** (2023–2025) — OFPPT NTIC 2 SM\n• **Certifications** : IBM (Mobile App, JS, DevOps), Meta (React & JS), AWS Cloud Essentials, MongoDB CRUD, Board Infinity Laravel & PHP.\n• **Langues** : Français (avancé), Arabe (avancé), Anglais (intermédiaire).',
+          actions: [{ label: 'Voir Formation', type: 'scroll', target: '#formation' }],
+        };
   }
 
-  if (/(contact|email|mail|telephone|phone|linkedin|recruter|embaucher|dispo|available|mission|casablanca|maroc|hire|job)/.test(q)) {
-    return {
-      text: 'Haitam est basé à **Casablanca, Maroc** et **disponible** pour des postes Full Stack, SaaS, AI Automation ou DevOps :\n• **Email** : `haytamnajim07@gmail.com`\n• **Téléphone** : `+212 709 048 305`\n• **LinkedIn** : `linkedin.com/in/haytamnajim`\n• **Site** : `haitam-najim.me`',
-      actions: [
-        { label: 'Copier Email', type: 'copy_email' },
-        { label: 'Formulaire Contact', type: 'scroll', target: '#contact' },
-        { label: 'LinkedIn ↗', type: 'link', url: 'https://linkedin.com/in/haytamnajim' },
-      ],
-    };
+  if (/(contact|email|mail|telephone|phone|linkedin|recruter|embaucher|dispo|available|availability|mission|casablanca|maroc|morocco|hire|job)/.test(q)) {
+    return isEn
+      ? {
+          text: 'Haitam is based in **Casablanca, Morocco** and **available** for Full Stack, SaaS, AI Automation, or DevOps roles:\n• **Email**: `haytamnajim07@gmail.com`\n• **Phone**: `+212 709 048 305`\n• **LinkedIn**: `linkedin.com/in/haytamnajim`\n• **Website**: `haitam-najim.me`',
+          actions: [
+            { label: 'Copy Email', type: 'copy_email' },
+            { label: 'Contact Form', type: 'scroll', target: '#contact' },
+            { label: 'LinkedIn ↗', type: 'link', url: 'https://linkedin.com/in/haytamnajim' },
+          ],
+        }
+      : {
+          text: 'Haitam est basé à **Casablanca, Maroc** et **disponible** pour des postes Full Stack, SaaS, AI Automation ou DevOps :\n• **Email** : `haytamnajim07@gmail.com`\n• **Téléphone** : `+212 709 048 305`\n• **LinkedIn** : `linkedin.com/in/haytamnajim`\n• **Site** : `haitam-najim.me`',
+          actions: [
+            { label: 'Copier Email', type: 'copy_email' },
+            { label: 'Formulaire Contact', type: 'scroll', target: '#contact' },
+            { label: 'LinkedIn ↗', type: 'link', url: 'https://linkedin.com/in/haytamnajim' },
+          ],
+        };
   }
 
-  if (/(theme|couleur|color|dark|light|mode|accent|design|swarm)/.test(q)) {
-    return {
-      text: 'Ce portfolio intègre **7 palettes d’accent** (Crimson, Orange, Amber, Emerald, Cyan, Violet, Pink), un **mode Clair / Sombre** fluide, un fond **Aurora Canvas** et l’animation **Swarm Rebuild** (`WATCH BUILD`). Je peux changer le thème directement pour vous !',
-      actions: [
-        { label: 'Basculer Clair/Sombre', type: 'toggle_theme' },
-        { label: 'Changer d’accent', type: 'cycle_accent' },
-      ],
-    };
+  if (/(theme|couleur|color|dark|light|mode|accent|design|swarm|langue|language|english|french|francais|anglais)/.test(q)) {
+    return isEn
+      ? {
+          text: 'This portfolio includes **7 accent palettes**, smooth **Dark / Light mode**, **FR / EN language switching**, an animated **Aurora Canvas**, and the **Swarm Rebuild** animation. I can switch theme, accent, or language right now!',
+          actions: [
+            { label: 'Toggle Dark/Light', type: 'toggle_theme' },
+            { label: 'Cycle Accent', type: 'cycle_accent' },
+            { label: 'Passer en FR', type: 'toggle_lang' },
+          ],
+        }
+      : {
+          text: 'Ce portfolio intègre **7 palettes d’accent**, un **mode Clair / Sombre** fluide, un sélecteur **FR / EN**, un fond **Aurora Canvas** et l’animation **Swarm Rebuild**. Je peux changer le thème, l’accent ou la langue directement pour vous !',
+          actions: [
+            { label: 'Basculer Clair/Sombre', type: 'toggle_theme' },
+            { label: 'Changer d’accent', type: 'cycle_accent' },
+            { label: 'Switch to EN', type: 'toggle_lang' },
+          ],
+        };
   }
 
-  if (/(qui es|who are|toi|nova|assistant|comment ca marche)/.test(q)) {
-    return {
-      text: 'Je suis **NOVA**, l’assistant IA interactif intégré au portfolio de **Haitam Najim**. Je peux vous résumer ses projets, détailler sa stack technique, ou vous aider à le contacter rapidement.',
-      actions: [
-        { label: 'Découvrir le profil', type: 'scroll', target: '#about' },
-        { label: 'Contacter Haitam', type: 'scroll', target: '#contact' },
-      ],
-    };
+  if (/(qui es|who are|toi|nova|assistant|comment ca marche|how do you work)/.test(q)) {
+    return isEn
+      ? {
+          text: 'I am **NOVA**, the interactive 3D AI assistant integrated into **Haitam Najim’s** portfolio. I can summarize his projects, break down his technical stack, or help you get in touch.',
+          actions: [
+            { label: 'View Profile', type: 'scroll', target: '#about' },
+            { label: 'Contact Haitam', type: 'scroll', target: '#contact' },
+          ],
+        }
+      : {
+          text: 'Je suis **NOVA**, l’assistant IA interactif intégré au portfolio de **Haitam Najim**. Je peux vous résumer ses projets, détailler sa stack technique, ou vous aider à le contacter rapidement.',
+          actions: [
+            { label: 'Découvrir le profil', type: 'scroll', target: '#about' },
+            { label: 'Contacter Haitam', type: 'scroll', target: '#contact' },
+          ],
+        };
   }
 
-  return {
-    text: 'Bonne question ! Je peux surtout vous renseigner sur le **pipeline SAV 7 agents IA (DXC)**, **OnboardPro (Next.js / Supabase / Qdrant)**, la **stack Full Stack & DevOps** de Haitam, ses **certifications** ou ses **coordonnées**.',
-    actions: [
-      { label: 'Projets & IA', type: 'prompt', prompt: 'Quels sont les projets phares de Haitam ?' },
-      { label: 'Stack technique', type: 'prompt', prompt: 'Quelle est sa stack technique ?' },
-      { label: 'Contacter Haitam', type: 'scroll', target: '#contact' },
-    ],
-  };
+  return isEn
+    ? {
+        text: 'Great question! I can tell you about the **7-agent support pipeline (DXC)**, **OnboardPro (Next.js / Supabase / Qdrant)**, Haitam’s **Full Stack & DevOps stack**, **certifications**, or **contact details**.',
+        actions: [
+          { label: 'AI & Projects', type: 'prompt', prompt: "What are Haitam's flagship projects?" },
+          { label: 'Tech Stack', type: 'prompt', prompt: 'What is his technical stack?' },
+          { label: 'Contact Haitam', type: 'scroll', target: '#contact' },
+        ],
+      }
+    : {
+        text: 'Bonne question ! Je peux surtout vous renseigner sur le **pipeline SAV 7 agents IA (DXC)**, **OnboardPro (Next.js / Supabase / Qdrant)**, la **stack Full Stack & DevOps** de Haitam, ses **certifications** ou ses **coordonnées**.',
+        actions: [
+          { label: 'Projets & IA', type: 'prompt', prompt: 'Quels sont les projets phares de Haitam ?' },
+          { label: 'Stack technique', type: 'prompt', prompt: 'Quelle est sa stack technique ?' },
+          { label: 'Contacter Haitam', type: 'scroll', target: '#contact' },
+        ],
+      };
 }
 
 function renderFormattedText(text, isStreaming = false) {
@@ -307,11 +449,12 @@ function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
   );
 }
 
-export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccent, accents }) {
+export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, toggleTheme, accent, setAccent, accents }) {
+  const copy = AI_COPY[lang] || AI_COPY.fr;
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [typedCount, setTypedCount] = useState(0);
-  const [messages, setMessages] = useState(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState(() => [copy.initialMessage]);
   const [input, setInput] = useState('');
   const [aiPhase, setAiPhase] = useState('idle'); // 'idle' | 'thinking' | 'writing'
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -323,21 +466,27 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
   const isBusy = aiPhase !== 'idle';
 
   useEffect(() => {
+    if (!hasInteracted) {
+      setMessages([AI_COPY[lang]?.initialMessage || AI_COPY.fr.initialMessage]);
+    }
+  }, [lang, hasInteracted]);
+
+  useEffect(() => {
     if (!isHovered || isOpen) {
       setTypedCount(0);
       return undefined;
     }
 
-    if (typedCount >= HOVER_GREETING.length) return undefined;
+    if (typedCount >= copy.hoverGreeting.length) return undefined;
 
-    const prevChar = typedCount > 0 ? HOVER_GREETING[typedCount - 1] : '';
+    const prevChar = typedCount > 0 ? copy.hoverGreeting[typedCount - 1] : '';
     const delay = prevChar === '.' || prevChar === ',' ? 170 : 28;
     const timer = window.setTimeout(() => {
-      setTypedCount((count) => Math.min(HOVER_GREETING.length, count + 1));
+      setTypedCount((count) => Math.min(copy.hoverGreeting.length, count + 1));
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [isHovered, isOpen, typedCount]);
+  }, [isHovered, isOpen, typedCount, copy.hoverGreeting]);
 
   useEffect(() => {
     if (bodyRef.current) {
@@ -384,7 +533,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
     clearTimers();
 
     thinkTimerRef.current = window.setTimeout(() => {
-      const reply = buildAssistantReply(clean);
+      const reply = buildAssistantReply(clean, lang);
       const replyText = reply.text;
       const msgId = `a-${Date.now()}`;
 
@@ -449,6 +598,10 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
       toggleTheme?.(event);
       return;
     }
+    if (action.type === 'toggle_lang') {
+      onToggleLang?.();
+      return;
+    }
     if (action.type === 'cycle_accent' && Array.isArray(accents) && accents.length > 0) {
       const idx = accents.findIndex((item) => item.id === accent);
       const next = accents[(idx + 1) % accents.length];
@@ -459,7 +612,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
   const handleReset = () => {
     clearTimers();
     setAiPhase('idle');
-    setMessages(INITIAL_MESSAGES);
+    setMessages([copy.initialMessage]);
     setHasInteracted(false);
   };
 
@@ -470,8 +623,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
         ? 'writing'
         : 'idle';
 
-  const statusLabel =
-    activeStatus === 'thinking' ? 'RÉFLÉCHIT' : activeStatus === 'writing' ? 'NOTE...' : 'ONLINE';
+  const statusLabel = copy.status[activeStatus];
 
   return (
     <div className="ai-assistant-root">
@@ -480,7 +632,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
           id="ai-assistant-panel"
           className="ai-chat-panel"
           role="dialog"
-          aria-label="Assistant IA NOVA — Portfolio de Haitam Najim"
+          aria-label={copy.dialogAria}
         >
           <header className="ai-chat-header">
             <div className="ai-chat-identity">
@@ -492,7 +644,7 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
                   <span className="ai-chat-name">NOVA // AI</span>
                   <span className={`ai-chat-status ${activeStatus !== 'idle' ? `phase-${activeStatus}` : ''}`}>{statusLabel}</span>
                 </div>
-                <div className="ai-chat-sub">Assistant Portfolio · Haitam Najim</div>
+                <div className="ai-chat-sub">{copy.subtitle}</div>
               </div>
             </div>
 
@@ -502,8 +654,8 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
                   type="button"
                   className="ai-icon-btn"
                   onClick={handleReset}
-                  title="Nouvelle conversation"
-                  aria-label="Réinitialiser la conversation"
+                  title={copy.resetTitle}
+                  aria-label={copy.resetAria}
                 >
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -515,8 +667,8 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
                 type="button"
                 className="ai-icon-btn"
                 onClick={() => setIsOpen(false)}
-                title="Fermer l'assistant"
-                aria-label="Fermer l'assistant IA"
+                title={copy.closeTitle}
+                aria-label={copy.closeAria}
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -552,8 +704,8 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
 
             {aiPhase === 'thinking' && (
               <div className="ai-msg ai-msg-assistant">
-                <div className="ai-msg-bubble ai-typing-bubble" aria-label="NOVA réfléchit">
-                  <span className="ai-typing-label">Réflexion</span>
+                <div className="ai-msg-bubble ai-typing-bubble" aria-label={copy.thinkingAria}>
+                  <span className="ai-typing-label">{copy.thinkingLabel}</span>
                   <span className="ai-typing-dot" />
                   <span className="ai-typing-dot" />
                   <span className="ai-typing-dot" />
@@ -562,8 +714,8 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
             )}
           </div>
 
-          <div className="ai-quick-prompts" aria-label="Questions suggérées">
-            {QUICK_PROMPTS.map((item) => (
+          <div className="ai-quick-prompts" aria-label={copy.promptsAria}>
+            {copy.quickPrompts.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -583,16 +735,16 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
               className="ai-chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Demandez sur projets, stack, contact..."
-              aria-label="Message pour l'assistant IA"
+              placeholder={copy.inputPlaceholder}
+              aria-label={copy.inputAria}
               maxLength={280}
             />
             <button
               type="submit"
               className="ai-send-btn"
               disabled={!input.trim() || isBusy}
-              aria-label="Envoyer"
-              title="Envoyer"
+              aria-label={copy.sendLabel}
+              title={copy.sendLabel}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 2L11 13" />
@@ -613,12 +765,12 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
         onBlur={() => setIsHovered(false)}
         aria-expanded={isOpen}
         aria-controls="ai-assistant-panel"
-        aria-label={isOpen ? 'Fermer l’assistant IA' : 'Ouvrir l’assistant IA 3D'}
+        aria-label={isOpen ? copy.closeBtnAria : copy.openAria}
       >
         <Ai3DIcon
           isOpen={isOpen}
           aiPhase={aiPhase}
-          isSpeaking={isHovered && !isOpen && typedCount < HOVER_GREETING.length}
+          isSpeaking={isHovered && !isOpen && typedCount < copy.hoverGreeting.length}
           isListening={isOpen && aiPhase === 'idle' && input.length > 0}
         />
         {isHovered && !isOpen && (
@@ -628,8 +780,8 @@ export default function AiAssistant({ onCopyEmail, toggleTheme, accent, setAccen
               <span className="ai-speech-tag">NOVA // AI</span>
             </div>
             <div className="ai-speech-text">
-              {HOVER_GREETING.slice(0, typedCount)}
-              <span className={`ai-speech-caret ${typedCount >= HOVER_GREETING.length ? 'is-done' : ''}`} />
+              {copy.hoverGreeting.slice(0, typedCount)}
+              <span className={`ai-speech-caret ${typedCount >= copy.hoverGreeting.length ? 'is-done' : ''}`} />
             </div>
           </div>
         )}

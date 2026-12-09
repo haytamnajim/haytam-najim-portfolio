@@ -1088,14 +1088,17 @@ section[id] {
   border: 1px solid var(--border-subtle);
   color: var(--text-bright);
   font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 4px;
+  padding: 5px 11px;
+  border-radius: 6px;
   font-family: var(--font-mono);
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
 }
 
 .tech-pill:hover {
   border-color: var(--accent-red);
+  background: var(--accent-red-dim);
   color: #fff;
+  transform: translateY(-1px);
 }
 
 /* ==========================================================================
@@ -1859,6 +1862,61 @@ body[data-theme="light"] .color-dot.active {
 }
 
 /* ==========================================================================
+   LANGUAGE SWITCHER (FR / EN)
+   ========================================================================== */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
+  white-space: nowrap;
+}
+
+.lang-toggle:hover {
+  border-color: var(--accent-red-border);
+  background: var(--accent-red-dim);
+  transform: translateY(-1px);
+}
+
+.lang-toggle:focus-visible {
+  outline: 2px solid var(--accent-red);
+  outline-offset: 3px;
+}
+
+.lang-opt {
+  transition: color var(--transition-fast);
+}
+
+.lang-opt.is-active {
+  color: var(--accent-red);
+}
+
+.lang-sep {
+  opacity: 0.35;
+}
+
+body[data-theme="light"] .lang-toggle {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.12);
+  color: var(--text-muted);
+}
+
+body[data-theme="light"] .lang-toggle:hover {
+  background: var(--accent-red-dim);
+  border-color: var(--accent-red-border);
+}
+
+/* ==========================================================================
    NAV ICON BUTTONS — CLEAN OVERRIDE
    ========================================================================== */
 .theme-toggle,
@@ -1973,7 +2031,24 @@ body[data-theme="light"] .mode-switch-btn {
   margin: 0 2px;
 }
 
-/* Instant snappy circular View Transition reveal (220ms) */
+/* Disable CSS transitions momentarily so View Transition snapshots capture cleanly */
+html.vt-theme-active,
+html.vt-theme-active * {
+  transition: none !important;
+}
+
+.mode-switch-btn.is-animating svg,
+body[data-theme="light"] .mode-switch-btn.is-animating svg {
+  animation: themeIconSpin 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes themeIconSpin {
+  0%   { transform: rotate(-140deg) scale(0.75); opacity: 0.4; }
+  65%  { transform: rotate(15deg) scale(1.18); opacity: 1; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+
+/* Smooth circular View Transition reveal from click origin */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -1981,19 +2056,145 @@ body[data-theme="light"] .mode-switch-btn {
 }
 ::view-transition-new(root) {
   z-index: 999;
-  animation: themeCircleReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: themeCircleReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes themeCircleReveal {
   from {
     clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%));
   }
   to {
-    clip-path: circle(125vmax at var(--theme-x, 50%) var(--theme-y, 50%));
+    clip-path: circle(155vmax at var(--theme-x, 50%) var(--theme-y, 50%));
   }
 }
 
+/* Solar / Eclipse Light & Dark Theme Transition FX */
+.theme-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 1005;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.theme-fx-bloom {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: themeBloomFade 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-fx.is-to-light .theme-fx-bloom {
+  background: radial-gradient(
+    circle at var(--theme-x, 50%) var(--theme-y, 50%),
+    rgba(255, 248, 225, 0.65) 0%,
+    rgba(253, 224, 71, 0.22) 28%,
+    var(--accent-red-glow) 52%,
+    transparent 76%
+  );
+}
+
+.theme-fx.is-to-dark .theme-fx-bloom {
+  background: radial-gradient(
+    circle at var(--theme-x, 50%) var(--theme-y, 50%),
+    var(--accent-red-glow) 0%,
+    rgba(5, 5, 10, 0.38) 42%,
+    transparent 75%
+  );
+}
+
+@keyframes themeBloomFade {
+  0%   { opacity: 0; }
+  22%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+.theme-fx-ring {
+  position: absolute;
+  left: var(--theme-x, 50%);
+  top: var(--theme-y, 50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  animation: themeWaveExpand 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.theme-fx.is-to-light .theme-fx-ring {
+  border: 2.5px solid rgba(245, 158, 11, 0.8);
+  box-shadow:
+    0 0 28px 8px rgba(253, 224, 71, 0.45),
+    inset 0 0 20px rgba(255, 255, 255, 0.65);
+}
+
+.theme-fx.is-to-dark .theme-fx-ring {
+  border: 2px solid var(--accent-red);
+  box-shadow:
+    0 0 28px 8px var(--accent-red-glow),
+    inset 0 0 18px var(--accent-red-dim);
+}
+
+@keyframes themeWaveExpand {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.95; }
+  65%  { opacity: 0.7; }
+  100% { transform: translate(-50%, -50%) scale(115); opacity: 0; }
+}
+
+.theme-fx-pill {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  animation: themePillPop 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.theme-fx.is-to-light .theme-fx-pill {
+  background: rgba(255, 255, 255, 0.94);
+  color: #18181b;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14), 0 0 20px rgba(251, 191, 36, 0.35);
+}
+
+.theme-fx.is-to-light .theme-fx-pill svg {
+  color: #d97706;
+  animation: themeIconSpin 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-fx.is-to-dark .theme-fx-pill {
+  background: rgba(10, 10, 13, 0.94);
+  color: #ffffff;
+  border: 1px solid var(--accent-red-border);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 20px var(--accent-red-glow);
+}
+
+.theme-fx.is-to-dark .theme-fx-pill svg {
+  color: var(--accent-red);
+  animation: themeIconSpin 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes themePillPop {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(0.9); }
+  20%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1.03); }
+  72%  { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.96); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) { animation: none !important; }
+  .theme-fx .theme-fx-bloom,
+  .theme-fx .theme-fx-ring,
+  .theme-fx .theme-fx-pill,
+  .theme-fx .theme-fx-pill svg,
+  .mode-switch-btn.is-animating svg {
+    animation-duration: 0.52s !important;
+  }
 }
 
 /* ==========================================================================
@@ -3477,6 +3678,9 @@ body[data-theme="light"] .ai-thought-cloud span {
    ========================================================================== */
 @media (max-width: 1040px) {
   .brand-label { display: none; }
+  .dock-status { display: none; }
+  .nav-dock { gap: 14px; padding: 10px 16px; }
+  .nav-item { padding: 7px 10px; font-size: 13px; }
   .grid-coord { display: none; }
 
   .hero-section {
@@ -3583,6 +3787,12 @@ body[data-theme="light"] .ai-thought-cloud span {
     padding: 9px 14px;
     font-size: 11px;
     letter-spacing: 0.08em;
+  }
+
+  .lang-toggle {
+    padding: 7px 9px;
+    font-size: 10px;
+    gap: 4px;
   }
 
   .theme-toggle,
@@ -3712,7 +3922,8 @@ body[data-theme="light"] .ai-thought-cloud span {
   }
 
   .flagship-subgrid,
-  .bento-grid {
+  .bento-grid,
+  .stack-grid {
     grid-template-columns: 1fr;
     gap: 16px;
   }
