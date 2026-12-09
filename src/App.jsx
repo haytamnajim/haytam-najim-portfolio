@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
+import AiAssistant from './components/AiAssistant.jsx';
 
 const LAYER_DATA = {
   1: { badge: 'LAYER 01 // SAV INTAKE', title: 'Réception & classification omnicanale', desc: 'Collecte et qualification des demandes SAV depuis email, Outlook et ServiceNow avec routage vers l’agent spécialisé.', tags: ['Email / Outlook', 'ServiceNow'] },
@@ -544,6 +545,13 @@ export default function App() {
       })()}
 
       <Toast message={toast} />
+      <AiAssistant
+        onCopyEmail={copyEmail}
+        toggleTheme={toggleTheme}
+        accent={accent}
+        setAccent={setAccent}
+        accents={ACCENTS}
+      />
       <SwarmLaunchButton />
     </>
   );
