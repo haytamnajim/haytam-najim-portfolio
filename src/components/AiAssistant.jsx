@@ -25,18 +25,27 @@ const AI_COPY = {
     quickPrompts: [
       { id: 'projects', label: '🚀 Projets & IA', query: 'Quels sont les projets phares et systèmes IA de Haitam ?' },
       { id: 'stack', label: '⚡ Stack technique', query: 'Quelle est sa stack technique complète ?' },
-      { id: 'exp', label: '💼 Expériences', query: 'Parle-moi de ses expériences chez DXC, Ark X et Casa Merchant.' },
-      { id: 'contact', label: '📬 Contact & Dispo', query: 'Comment contacter Haitam et quelles sont ses disponibilités ?' },
+      { id: 'cv', label: '📄 Voir le CV', query: 'Montre-moi son CV PDF' },
+      { id: 'smart_contact', label: '📝 Envoyer un message', query: 'Je veux contacter Haitam et laisser un message' },
     ],
     initialMessage: {
       id: 'welcome',
       role: 'assistant',
-      text: 'Bonjour ! Je suis **NOVA**, l’assistant IA du portfolio de **Haitam Najim**. Posez-moi une question sur ses projets, son pipeline 7-agents SAV, sa stack Full Stack & DevOps ou ses disponibilités.',
+      text: 'Bonjour ! Je suis **NOVA**, l’assistant IA du portfolio de **Haitam Najim**. Posez-moi une question sur ses projets, son pipeline 7-agents SAV, son CV ou laissez-lui un message directement.',
       actions: [
         { label: 'Explorer Projets', type: 'scroll', target: '#flagships' },
-        { label: 'Stack Technique', type: 'scroll', target: '#stack' },
-        { label: 'Me contacter', type: 'scroll', target: '#contact' },
+        { label: 'Voir le CV', type: 'open_cv' },
+        { label: 'Pré-remplir Contact', type: 'start_smart_contact' },
       ],
+    },
+    smartContact: {
+      askName: 'Avec plaisir ! Je vais pré-remplir le formulaire de contact pour vous.\nQuel est votre **nom** (ou entreprise) ?',
+      askEmail: 'Merci **{name}** ! Quelle est votre **adresse email** ?',
+      invalidEmail: 'Cette adresse email ne semble pas valide. Pouvez-vous vérifier votre **email** ?',
+      askMessage: 'Parfait. Quel **message** ou besoin souhaitez-vous envoyer à Haitam ?',
+      done: 'C’est prêt ! J’ai **pré-rempli le formulaire de contact** avec vos informations :\n• **Nom** : `{name}`\n• **Email** : `{email}`\n• **Message** : `{message}`\n\nIl ne vous reste plus qu’à vérifier et cliquer sur **Envoyer**.',
+      cancelBtn: 'Annuler',
+      goFormBtn: 'Voir le formulaire ↓',
     },
   },
   en: {
@@ -63,18 +72,27 @@ const AI_COPY = {
     quickPrompts: [
       { id: 'projects', label: '🚀 AI & Projects', query: "What are Haitam's flagship projects and AI systems?" },
       { id: 'stack', label: '⚡ Tech Stack', query: 'What is his full technical stack?' },
-      { id: 'exp', label: '💼 Experience', query: 'Tell me about his experience at DXC, Ark X, and Casa Merchant.' },
-      { id: 'contact', label: '📬 Contact & Availability', query: 'How can I contact Haitam and what is his availability?' },
+      { id: 'cv', label: '📄 View Resume', query: 'Show me his PDF resume' },
+      { id: 'smart_contact', label: '📝 Send a message', query: 'I want to contact Haitam and leave a message' },
     ],
     initialMessage: {
       id: 'welcome',
       role: 'assistant',
-      text: "Hi! I'm **NOVA**, the AI assistant for **Haitam Najim's** portfolio. Ask me anything about his projects, his 7-agent support pipeline, his Full Stack & DevOps stack, or his availability.",
+      text: "Hi! I'm **NOVA**, the AI assistant for **Haitam Najim's** portfolio. Ask me about his projects, his 7-agent support pipeline, view his resume, or send him a quick message.",
       actions: [
         { label: 'Explore Flagships', type: 'scroll', target: '#flagships' },
-        { label: 'Tech Stack', type: 'scroll', target: '#stack' },
-        { label: 'Contact Me', type: 'scroll', target: '#contact' },
+        { label: 'View Resume', type: 'open_cv' },
+        { label: 'Smart Contact', type: 'start_smart_contact' },
       ],
+    },
+    smartContact: {
+      askName: "I'd be happy to pre-fill the contact form for you!\nWhat is your **name** (or company)?",
+      askEmail: 'Thanks **{name}**! What is your **email address**?',
+      invalidEmail: "That doesn't look like a valid email. Could you double-check your **email**?",
+      askMessage: 'Great. What **message** or opportunity would you like to send to Haitam?',
+      done: "All set! I've **pre-filled the contact form** with your details:\n• **Name**: `{name}`\n• **Email**: `{email}`\n• **Message**: `{message}`\n\nJust review it and hit **Send Message**.",
+      cancelBtn: 'Cancel',
+      goFormBtn: 'Jump to Form ↓',
     },
   },
 };
@@ -218,22 +236,44 @@ function buildAssistantReply(rawQuery, lang) {
         };
   }
 
-  if (/(contact|email|mail|telephone|phone|linkedin|recruter|embaucher|dispo|available|availability|mission|casablanca|maroc|morocco|hire|job)/.test(q)) {
+  if (/(\bcv\b|resume|curriculum|pdf|telecharger|download)/.test(q)) {
     return isEn
       ? {
-          text: 'Haitam is based in **Casablanca, Morocco** and **available** for Full Stack, SaaS, AI Automation, or DevOps roles:\n• **Email**: `haytamnajim07@gmail.com`\n• **Phone**: `+212 709 048 305`\n• **LinkedIn**: `linkedin.com/in/haytamnajim`\n• **Website**: `haitam-najim.me`',
+          text: 'You can preview and download **Haitam Najim’s Resume (PDF)** right here, including his experiences at **DXC Technology**, **Ark X**, **Casa Merchant**, and his **IBM / Meta / AWS / MongoDB** certifications.',
           actions: [
-            { label: 'Copy Email', type: 'copy_email' },
-            { label: 'Contact Form', type: 'scroll', target: '#contact' },
-            { label: 'LinkedIn ↗', type: 'link', url: 'https://linkedin.com/in/haytamnajim' },
+            { label: 'Open Resume / PDF', type: 'open_cv' },
+            { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
           ],
         }
       : {
-          text: 'Haitam est basé à **Casablanca, Maroc** et **disponible** pour des postes Full Stack, SaaS, AI Automation ou DevOps :\n• **Email** : `haytamnajim07@gmail.com`\n• **Téléphone** : `+212 709 048 305`\n• **LinkedIn** : `linkedin.com/in/haytamnajim`\n• **Site** : `haitam-najim.me`',
+          text: 'Vous pouvez consulter et télécharger le **CV de Haitam Najim (PDF)** directement ici, incluant ses expériences chez **DXC Technology**, **Ark X**, **Casa Merchant** et ses certifications **IBM / Meta / AWS / MongoDB**.',
           actions: [
+            { label: 'Ouvrir / Télécharger CV', type: 'open_cv' },
+            { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
+          ],
+        };
+  }
+
+  if (/(laisser un message|envoyer un message|pre.?remplir|leave a message|send a message|smart contact)/.test(q)) {
+    return { startSmartContact: true };
+  }
+
+  if (/(contact|email|mail|telephone|phone|linkedin|github|recruter|embaucher|dispo|available|availability|mission|casablanca|maroc|morocco|hire|job)/.test(q)) {
+    return isEn
+      ? {
+          text: 'Haitam is based in **Casablanca, Morocco** and **available** for Full Stack, SaaS, AI Automation, or DevOps roles:\n• **Email**: `haytamnajim07@gmail.com`\n• **Phone**: `+212 709 048 305`\n• **GitHub**: `github.com/haytamnajim`\n• **LinkedIn**: `linkedin.com/in/haytamnajim`',
+          actions: [
+            { label: 'Smart Contact (Auto-fill)', type: 'start_smart_contact' },
+            { label: 'Copy Email', type: 'copy_email' },
+            { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
+          ],
+        }
+      : {
+          text: 'Haitam est basé à **Casablanca, Maroc** et **disponible** pour des postes Full Stack, SaaS, AI Automation ou DevOps :\n• **Email** : `haytamnajim07@gmail.com`\n• **Téléphone** : `+212 709 048 305`\n• **GitHub** : `github.com/haytamnajim`\n• **LinkedIn** : `linkedin.com/in/haytamnajim`',
+          actions: [
+            { label: 'Pré-remplir le formulaire', type: 'start_smart_contact' },
             { label: 'Copier Email', type: 'copy_email' },
-            { label: 'Formulaire Contact', type: 'scroll', target: '#contact' },
-            { label: 'LinkedIn ↗', type: 'link', url: 'https://linkedin.com/in/haytamnajim' },
+            { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
           ],
         };
   }
@@ -498,7 +538,18 @@ function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening, isWaving }) {
   );
 }
 
-export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, toggleTheme, accent, setAccent, accents }) {
+export default function AiAssistant({
+  lang = 'fr',
+  onToggleLang,
+  onCopyEmail,
+  onOpenCv,
+  onOpenCmd,
+  onPrefillContact,
+  toggleTheme,
+  accent,
+  setAccent,
+  accents,
+}) {
   const copy = AI_COPY[lang] || AI_COPY.fr;
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -508,6 +559,7 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
   const [input, setInput] = useState('');
   const [aiPhase, setAiPhase] = useState('idle'); // 'idle' | 'thinking' | 'writing'
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [contactFlow, setContactFlow] = useState(null); // { step: 'name'|'email'|'message', name, email }
 
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
@@ -582,6 +634,51 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
     return () => window.clearTimeout(timer);
   }, [isOpen]);
 
+  const streamReply = (replyText, actions) => {
+    const msgId = `a-${Date.now()}`;
+    setAiPhase('writing');
+    setMessages((prev) => [
+      ...prev,
+      { id: msgId, role: 'assistant', text: '', actions, isStreaming: true },
+    ]);
+
+    let cursor = 0;
+    const step = Math.max(2, Math.ceil(replyText.length / 78));
+    streamIntervalRef.current = window.setInterval(() => {
+      cursor = Math.min(replyText.length, cursor + step);
+      const done = cursor >= replyText.length;
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === msgId
+            ? { ...m, text: replyText.slice(0, cursor), isStreaming: !done }
+            : m
+        )
+      );
+
+      if (done) {
+        if (streamIntervalRef.current) {
+          window.clearInterval(streamIntervalRef.current);
+          streamIntervalRef.current = null;
+        }
+        setAiPhase('idle');
+      }
+    }, 24);
+  };
+
+  const startSmartContact = () => {
+    if (isBusy) return;
+    setHasInteracted(true);
+    setContactFlow({ step: 'name', name: '', email: '' });
+    setAiPhase('thinking');
+    clearTimers();
+    thinkTimerRef.current = window.setTimeout(() => {
+      streamReply(copy.smartContact.askName, [
+        { label: copy.smartContact.cancelBtn, type: 'cancel_smart_contact' },
+      ]);
+    }, 600);
+  };
+
   const sendPrompt = (textToSend) => {
     const clean = textToSend.trim();
     if (!clean || isBusy) return;
@@ -595,39 +692,52 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
     clearTimers();
 
     thinkTimerRef.current = window.setTimeout(() => {
-      const reply = buildAssistantReply(clean, lang);
-      const replyText = reply.text;
-      const msgId = `a-${Date.now()}`;
-
-      setAiPhase('writing');
-      setMessages((prev) => [
-        ...prev,
-        { id: msgId, role: 'assistant', text: '', actions: reply.actions, isStreaming: true },
-      ]);
-
-      let cursor = 0;
-      const step = Math.max(2, Math.ceil(replyText.length / 78));
-      streamIntervalRef.current = window.setInterval(() => {
-        cursor = Math.min(replyText.length, cursor + step);
-        const done = cursor >= replyText.length;
-
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === msgId
-              ? { ...m, text: replyText.slice(0, cursor), isStreaming: !done }
-              : m
-          )
-        );
-
-        if (done) {
-          if (streamIntervalRef.current) {
-            window.clearInterval(streamIntervalRef.current);
-            streamIntervalRef.current = null;
-          }
-          setAiPhase('idle');
+      if (contactFlow) {
+        if (contactFlow.step === 'name') {
+          setContactFlow({ ...contactFlow, step: 'email', name: clean });
+          streamReply(copy.smartContact.askEmail.replace('{name}', clean), [
+            { label: copy.smartContact.cancelBtn, type: 'cancel_smart_contact' },
+          ]);
+          return;
         }
-      }, 24);
-    }, 1300);
+        if (contactFlow.step === 'email') {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+            streamReply(copy.smartContact.invalidEmail, [
+              { label: copy.smartContact.cancelBtn, type: 'cancel_smart_contact' },
+            ]);
+            return;
+          }
+          setContactFlow({ ...contactFlow, step: 'message', email: clean });
+          streamReply(copy.smartContact.askMessage, [
+            { label: copy.smartContact.cancelBtn, type: 'cancel_smart_contact' },
+          ]);
+          return;
+        }
+        if (contactFlow.step === 'message') {
+          const filled = { name: contactFlow.name, email: contactFlow.email, message: clean };
+          setContactFlow(null);
+          onPrefillContact?.(filled);
+          const doneText = copy.smartContact.done
+            .replace('{name}', filled.name)
+            .replace('{email}', filled.email)
+            .replace('{message}', filled.message);
+          streamReply(doneText, [
+            { label: copy.smartContact.goFormBtn, type: 'scroll', target: '#contact' },
+          ]);
+          return;
+        }
+      }
+
+      const reply = buildAssistantReply(clean, lang);
+      if (reply.startSmartContact) {
+        setContactFlow({ step: 'name', name: '', email: '' });
+        streamReply(copy.smartContact.askName, [
+          { label: copy.smartContact.cancelBtn, type: 'cancel_smart_contact' },
+        ]);
+        return;
+      }
+      streamReply(reply.text, reply.actions);
+    }, 1050);
   };
 
   const handleSubmit = (event) => {
@@ -664,6 +774,22 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
       onToggleLang?.();
       return;
     }
+    if (action.type === 'open_cv') {
+      onOpenCv?.();
+      return;
+    }
+    if (action.type === 'open_cmd') {
+      onOpenCmd?.();
+      return;
+    }
+    if (action.type === 'start_smart_contact') {
+      startSmartContact();
+      return;
+    }
+    if (action.type === 'cancel_smart_contact') {
+      setContactFlow(null);
+      return;
+    }
     if (action.type === 'cycle_accent' && Array.isArray(accents) && accents.length > 0) {
       const idx = accents.findIndex((item) => item.id === accent);
       const next = accents[(idx + 1) % accents.length];
@@ -673,6 +799,7 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
 
   const handleReset = () => {
     clearTimers();
+    setContactFlow(null);
     setAiPhase('idle');
     setMessages([copy.initialMessage]);
     setHasInteracted(false);

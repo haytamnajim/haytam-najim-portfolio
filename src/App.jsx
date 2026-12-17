@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Navbar from './components/Navbar.jsx';
 import AiAssistant from './components/AiAssistant.jsx';
+import ProjectModal from './components/ProjectModal.jsx';
+import CvModal from './components/CvModal.jsx';
+import CommandPalette from './components/CommandPalette.jsx';
 import { TRANSLATIONS } from './i18n/translations.js';
 
 const ACCENTS = [
@@ -124,6 +127,44 @@ function AuroraCanvas({ accent }) {
   return <canvas id="aurora-canvas" ref={canvasRef} aria-hidden="true" />;
 }
 
+function AnimatedStatValue({ target }) {
+  const numeric = parseInt(target, 10);
+  const isNumber = !Number.isNaN(numeric) && String(numeric) === String(target).trim();
+  const [value, setValue] = useState(isNumber ? 0 : target);
+
+  useEffect(() => {
+    if (!isNumber) {
+      setValue(target);
+      return undefined;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setValue(numeric);
+      return undefined;
+    }
+    let rafId = null;
+    const duration = 900;
+    const start = performance.now();
+
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(eased * numeric));
+      if (progress < 1) rafId = requestAnimationFrame(step);
+    };
+
+    const delay = window.setTimeout(() => {
+      rafId = requestAnimationFrame(step);
+    }, 260);
+
+    return () => {
+      window.clearTimeout(delay);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [isNumber, numeric, target]);
+
+  return <>{value}</>;
+}
+
 function Toast({ message }) {
   return (
     <div id="toast" className={`toast-notification ${message ? 'show' : ''}`} aria-live="polite">
@@ -188,6 +229,11 @@ export default function App() {
   const [filterTick, setFilterTick] = useState(0);
   const [toast, setToast] = useState('');
   const [contactLoading, setContactLoading] = useState(false);
+  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+  const [contactHighlight, setContactHighlight] = useState(false);
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [cvOpen, setCvOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
   const scrollBarRef = useRef(null);
   const firstAccent = useRef(true);
   const themePulseTimerRef = useRef(null);
@@ -415,7 +461,7 @@ export default function App() {
       const response = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: data });
       const result = await response.json();
       if (result.success) {
-        form.reset();
+        setContactForm({ name: '', email: '', message: '' });
         setToast(t.contact.sentToast);
       } else {
         setToast(t.contact.errorToast);
@@ -431,6 +477,43 @@ export default function App() {
   const toggleMobileMenu = () => setMobileOpen((open) => !open);
   const closeMobileMenu = () => setMobileOpen(false);
   const toggleLang = () => setLang((prev) => (prev === 'fr' ? 'en' : 'fr'));
+
+  const showToast = (message) => {
+    setToast(message);
+    window.setTimeout(() => setToast(''), 3400);
+  };
+
+  const prefillContact = (values, toastMessage) => {
+    setContactForm((prev) => ({
+      name: values.name ?? prev.name,
+      email: values.email ?? prev.email,
+      message: values.message ?? prev.message,
+    }));
+    setContactHighlight(true);
+    window.setTimeout(() => setContactHighlight(false), 1600);
+    document.querySelector('#contact')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast(toastMessage || t.contact.smartFilledToast);
+  };
+
+  const handleDiscussProject = (project) => {
+    setSelectedProject(null);
+    const intro =
+      lang === 'en'
+        ? `Hello Haitam, I'd like to discuss your project "${project.title}" and a potential collaboration.`
+        : `Bonjour Haitam, je souhaite échanger au sujet de votre projet « ${project.title} » et d’une éventuelle collaboration.`;
+    prefillContact({ message: intro });
+  };
+
+  useEffect(() => {
+    const onGlobalKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setCmdOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -519,6 +602,7 @@ export default function App() {
         closeMobile={closeMobileMenu}
         lang={lang}
         onToggleLang={toggleLang}
+        onOpenCmd={() => setCmdOpen(true)}
         t={t.nav}
       />
 
@@ -603,11 +687,20 @@ export default function App() {
                   <svg className="btn-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                 </a>
                 <a href="#flagships" className="btn btn-glass"><span>{t.hero.ctaProjects}</span></a>
+                <button type="button" className="btn btn-glass btn-cv" onClick={() => setCvOpen(true)}>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="12" y1="18" x2="12" y2="12" />
+                    <polyline points="9 15 12 18 15 15" />
+                  </svg>
+                  <span>{t.hero.ctaCv}</span>
+                </button>
               </div>
               <div className="hero-stats-row">
                 {t.hero.stats.map((stat) => (
                   <div key={stat.lbl} className="hero-stat-box">
-                    <span className="stat-val">{stat.val}</span>
+                    <span className="stat-val"><AnimatedStatValue target={stat.val} /></span>
                     <span className="stat-lbl">{stat.lbl}</span>
                   </div>
                 ))}
@@ -699,7 +792,22 @@ export default function App() {
                 <div className="card-glow-red" />
                 <div className="flagship-header">
                   <div className="flagship-badge"><span>●</span> {t.flagships.dxcBadge}</div>
-                  <div className="flagship-meta">{t.flagships.dxcMeta}</div>
+                  <div className="flagship-header-right">
+                    <div className="flagship-meta">{t.flagships.dxcMeta}</div>
+                    <button
+                      type="button"
+                      className="card-inspect-btn"
+                      onClick={() =>
+                        setSelectedProject({
+                          title: t.flagships.dxcTitle,
+                          desc: t.flagships.dxcDesc,
+                          ...t.flagships.dxcDetails,
+                        })
+                      }
+                    >
+                      {t.flagships.inspectBtn}
+                    </button>
+                  </div>
                 </div>
                 <div className="flagship-body">
                   <div className="flagship-main-info">
@@ -756,9 +864,29 @@ export default function App() {
 
               <div className="flagship-subgrid">
                 {t.flagships.subgrids.map((card) => (
-                  <article key={card.title} className="glass-card subgrid-card">
+                  <article
+                    key={card.title}
+                    className="glass-card subgrid-card is-clickable-card"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() =>
+                      setSelectedProject({
+                        ...card,
+                        highlights: card.specs,
+                      })
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedProject({ ...card, highlights: card.specs });
+                      }
+                    }}
+                  >
                     <div className="subgrid-top">
-                      <div className="subgrid-badge-row"><div className="flagship-badge">{card.badge}</div></div>
+                      <div className="subgrid-badge-row">
+                        <div className="flagship-badge">{card.badge}</div>
+                        <span className="card-inspect-hint">{t.flagships.inspectBtn}</span>
+                      </div>
                       <h3 className="subgrid-title">{card.title}</h3>
                       <p className="subgrid-desc">{card.desc}</p>
                       <ul className="spec-list">
@@ -808,9 +936,18 @@ export default function App() {
                 return (
                   <div
                     key={filterTick > 0 ? `${filterTick}-${project.id}` : project.id}
-                    className={`glass-card bento-card ${isVisible && filterTick > 0 ? 'is-filtered-in' : ''} ${isVisible ? '' : 'hidden'}`}
+                    className={`glass-card bento-card is-clickable-card ${isVisible && filterTick > 0 ? 'is-filtered-in' : ''} ${isVisible ? '' : 'hidden'}`}
                     style={filterTick > 0 ? { '--filter-delay': `${index * 45}ms` } : undefined}
                     data-category={project.category}
+                    role="button"
+                    tabIndex={isVisible ? 0 : -1}
+                    onClick={() => setSelectedProject(project)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedProject(project);
+                      }
+                    }}
                   >
                     <div className="bento-top">
                       <span className="category-chip">{project.chip}</span>
@@ -822,6 +959,7 @@ export default function App() {
                       <div className="bento-tags">
                         {project.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}
                       </div>
+                      <span className="card-inspect-hint">{t.matrix.inspectBtn}</span>
                     </div>
                   </div>
                 );
@@ -864,22 +1002,25 @@ export default function App() {
             <div className="about-container">
               <div className="glass-card about-grid">
                 <div className="about-text-col">
-                  <ul className="principles-list">
+                  <div className="formation-col-heading">{t.formation.educationTitle}</div>
+                  <ol className="formation-timeline">
                     {t.formation.education.map((item) => (
-                      <li key={item.num} className="principle-item">
-                        <span className="principle-num">{item.num}</span>
-                        <div>
+                      <li key={item.num} className="timeline-item">
+                        <span className="timeline-node" aria-hidden="true">{item.num}</span>
+                        <div className="timeline-card">
+                          <span className="timeline-period">{item.period}</span>
                           <div className="principle-title">{item.title}</div>
                           <div className="principle-desc">{item.desc}</div>
                         </div>
                       </li>
                     ))}
-                  </ul>
+                  </ol>
                 </div>
                 <div className="about-principles-col">
+                  <div className="formation-col-heading">{t.formation.certTitle}</div>
                   <ul className="principles-list">
                     {t.formation.certifications.map((item) => (
-                      <li key={item.num} className="principle-item">
+                      <li key={item.num} className="principle-item cert-card-item">
                         <span className="principle-num">{item.num}</span>
                         <div>
                           <div className="principle-title">{item.title}</div>
@@ -903,10 +1044,33 @@ export default function App() {
               <div className="section-tag">{t.contact.tag}</div>
               <h2 className="contact-title">{t.contact.title}</h2>
               <p className="contact-subtitle">{t.contact.subtitle}</p>
-              <form className="contact-form" onSubmit={submitContact}>
-                <input className="contact-input" type="text" name="name" placeholder={t.contact.namePlaceholder} required />
-                <input className="contact-input" type="email" name="email" placeholder={t.contact.emailPlaceholder} required />
-                <textarea className="contact-input" name="message" placeholder={t.contact.messagePlaceholder} required />
+              <form className={`contact-form ${contactHighlight ? 'is-smart-filled' : ''}`} onSubmit={submitContact}>
+                <input
+                  className="contact-input"
+                  type="text"
+                  name="name"
+                  placeholder={t.contact.namePlaceholder}
+                  value={contactForm.name}
+                  onChange={(e) => setContactForm((prev) => ({ ...prev, name: e.target.value }))}
+                  required
+                />
+                <input
+                  className="contact-input"
+                  type="email"
+                  name="email"
+                  placeholder={t.contact.emailPlaceholder}
+                  value={contactForm.email}
+                  onChange={(e) => setContactForm((prev) => ({ ...prev, email: e.target.value }))}
+                  required
+                />
+                <textarea
+                  className="contact-input"
+                  name="message"
+                  placeholder={t.contact.messagePlaceholder}
+                  value={contactForm.message}
+                  onChange={(e) => setContactForm((prev) => ({ ...prev, message: e.target.value }))}
+                  required
+                />
                 <input type="hidden" name="botcheck" />
                 <button className="btn btn-primary" type="submit" disabled={contactLoading}>
                   {contactLoading ? t.contact.sending : t.contact.send}
@@ -920,6 +1084,10 @@ export default function App() {
                 </button>
               </div>
               <div className="social-links-row">
+                <a href="https://github.com/haytamnajim" target="_blank" rel="noopener noreferrer" className="social-pill" aria-label="GitHub">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" /></svg>
+                  <span>github.com/haytamnajim</span>
+                </a>
                 <a href="https://linkedin.com/in/haytamnajim" target="_blank" rel="noopener noreferrer" className="social-pill" aria-label="LinkedIn">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4V9h4v1a6 6 0 0 1 2-1z" /><rect x="2" y="9" width="4" height="12" /><path d="M4 4h.01" /></svg>
                   <span>linkedin.com/in/haytamnajim</span>
@@ -1098,11 +1266,45 @@ export default function App() {
         </div>
       )}
 
+      <ProjectModal
+        project={selectedProject}
+        t={t.modal}
+        onClose={() => setSelectedProject(null)}
+        onDiscuss={handleDiscussProject}
+      />
+
+      <CvModal
+        isOpen={cvOpen}
+        t={t.cv}
+        formation={t.formation}
+        stack={t.stack}
+        onClose={() => setCvOpen(false)}
+      />
+
+      <CommandPalette
+        isOpen={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        t={t.cmd}
+        accents={ACCENTS}
+        accent={accent}
+        onSelectAccent={setAccent}
+        onToggleTheme={toggleTheme}
+        onToggleLang={toggleLang}
+        onCopyEmail={copyEmail}
+        onOpenCv={() => setCvOpen(true)}
+        onLaunchSwarm={() => {
+          if (typeof window.launchSwarm === 'function') window.launchSwarm();
+        }}
+      />
+
       <Toast message={toast} />
       <AiAssistant
         lang={lang}
         onToggleLang={toggleLang}
         onCopyEmail={copyEmail}
+        onOpenCv={() => setCvOpen(true)}
+        onOpenCmd={() => setCmdOpen(true)}
+        onPrefillContact={prefillContact}
         toggleTheme={toggleTheme}
         accent={accent}
         setAccent={setAccent}

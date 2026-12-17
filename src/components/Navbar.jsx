@@ -9,6 +9,7 @@ export default function Navbar({
   closeMobile,
   lang,
   onToggleLang,
+  onOpenCmd,
   t,
 }) {
   return (
@@ -45,6 +46,15 @@ export default function Navbar({
             <span className="status-dot" />
             <span className="status-text">{t.statusText}</span>
           </div>
+          <button
+            className="cmd-trigger-btn"
+            type="button"
+            onClick={onOpenCmd}
+            aria-label={t.cmdAria}
+            title={t.cmdTitle}
+          >
+            <span>⌘K</span>
+          </button>
           <button
             className="lang-toggle"
             type="button"
