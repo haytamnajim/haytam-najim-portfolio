@@ -335,6 +335,44 @@ function buildAssistantReply(rawQuery, lang) {
       };
 }
 
+function inferContextualActions(rawQuery, lang) {
+  const q = normalizeText(rawQuery);
+  const isEn = lang === 'en';
+
+  if (/(\bcv\b|resume|curriculum|pdf|telecharger|download)/.test(q)) {
+    return [{ label: isEn ? 'Open Resume / PDF' : 'Ouvrir / Télécharger CV', type: 'open_cv' }];
+  }
+  if (/(contact|email|mail|telephone|phone|linkedin|github|recruter|hire|job|dispo|available)/.test(q)) {
+    return [
+      { label: isEn ? 'Smart Contact' : 'Pré-remplir Contact', type: 'start_smart_contact' },
+      { label: isEn ? 'Copy Email' : 'Copier Email', type: 'copy_email' },
+      { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
+    ];
+  }
+  if (/(stack|competence|techno|skill|react|node|laravel|docker|devops|python|php)/.test(q)) {
+    return [
+      { label: isEn ? 'View Tech Stack' : 'Voir Stack Technique', type: 'scroll', target: '#stack' },
+      { label: 'Systems Matrix', type: 'scroll', target: '#projects' },
+    ];
+  }
+  if (/(formation|etude|diplome|certif|ibm|meta|aws|mongodb|education|degree)/.test(q)) {
+    return [{ label: isEn ? 'View Education' : 'Voir Formation', type: 'scroll', target: '#formation' }];
+  }
+  if (/(sav|7.?agent|dxc|onboardpro|ark|n8n|casa merchant|projet|project|flagship)/.test(q)) {
+    return [
+      { label: isEn ? 'View Flagships' : 'Voir Flagships', type: 'scroll', target: '#flagships' },
+      { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
+    ];
+  }
+  if (/(theme|couleur|color|dark|light|mode|accent|langue|language)/.test(q)) {
+    return [
+      { label: isEn ? 'Toggle Dark/Light' : 'Basculer Clair/Sombre', type: 'toggle_theme' },
+      { label: isEn ? 'Cycle Accent' : 'Changer d’accent', type: 'cycle_accent' },
+    ];
+  }
+  return [];
+}
+
 function renderFormattedText(text, isStreaming = false) {
   const lines = text.split('\n');
   return lines.map((line, lineIdx) => {
@@ -560,11 +598,13 @@ export default function AiAssistant({
   const [aiPhase, setAiPhase] = useState('idle'); // 'idle' | 'thinking' | 'writing'
   const [hasInteracted, setHasInteracted] = useState(false);
   const [contactFlow, setContactFlow] = useState(null); // { step: 'name'|'email'|'message', name, email }
+  const [liveReady, setLiveReady] = useState(false);
 
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
   const thinkTimerRef = useRef(null);
   const streamIntervalRef = useRef(null);
+  const abortRef = useRef(null);
   const isBusy = aiPhase !== 'idle';
 
   useEffect(() => {
@@ -617,6 +657,10 @@ export default function AiAssistant({
     if (streamIntervalRef.current) {
       window.clearInterval(streamIntervalRef.current);
       streamIntervalRef.current = null;
+    }
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
     }
   };
 
@@ -679,20 +723,21 @@ export default function AiAssistant({
     }, 600);
   };
 
-  const sendPrompt = (textToSend) => {
+  const sendPrompt = async (textToSend) => {
     const clean = textToSend.trim();
     if (!clean || isBusy) return;
 
     setHasInteracted(true);
     const userMsg = { id: `u-${Date.now()}`, role: 'user', text: clean };
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setInput('');
     setAiPhase('thinking');
 
     clearTimers();
 
-    thinkTimerRef.current = window.setTimeout(() => {
-      if (contactFlow) {
+    if (contactFlow) {
+      thinkTimerRef.current = window.setTimeout(() => {
         if (contactFlow.step === 'name') {
           setContactFlow({ ...contactFlow, step: 'email', name: clean });
           streamReply(copy.smartContact.askEmail.replace('{name}', clean), [
@@ -724,20 +769,67 @@ export default function AiAssistant({
           streamReply(doneText, [
             { label: copy.smartContact.goFormBtn, type: 'scroll', target: '#contact' },
           ]);
-          return;
         }
-      }
+      }, 750);
+      return;
+    }
 
-      const reply = buildAssistantReply(clean, lang);
-      if (reply.startSmartContact) {
+    const fallback = buildAssistantReply(clean, lang);
+    if (fallback.startSmartContact) {
+      thinkTimerRef.current = window.setTimeout(() => {
         setContactFlow({ step: 'name', name: '', email: '' });
         streamReply(copy.smartContact.askName, [
           { label: copy.smartContact.cancelBtn, type: 'cancel_smart_contact' },
         ]);
+      }, 750);
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const startedAt = Date.now();
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lang,
+          messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+        }),
+        signal: controller.signal,
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
+
+      const elapsed = Date.now() - startedAt;
+      const minThinkWait = Math.max(0, 520 - elapsed);
+
+      if (response.ok && data?.reply) {
+        setLiveReady(true);
+        const contextualActions = inferContextualActions(clean, lang);
+        thinkTimerRef.current = window.setTimeout(() => {
+          streamReply(data.reply, contextualActions);
+        }, minThinkWait);
         return;
       }
-      streamReply(reply.text, reply.actions);
-    }, 1050);
+
+      thinkTimerRef.current = window.setTimeout(() => {
+        streamReply(fallback.text, fallback.actions);
+      }, minThinkWait);
+    } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) return;
+      const elapsed = Date.now() - startedAt;
+      const minThinkWait = Math.max(0, 520 - elapsed);
+      thinkTimerRef.current = window.setTimeout(() => {
+        streamReply(fallback.text, fallback.actions);
+      }, minThinkWait);
+    } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+    }
   };
 
   const handleSubmit = (event) => {
@@ -812,7 +904,8 @@ export default function AiAssistant({
         ? 'writing'
         : 'idle';
 
-  const statusLabel = copy.status[activeStatus];
+  const statusLabel =
+    activeStatus === 'idle' && liveReady ? 'GROQ LIVE' : copy.status[activeStatus];
 
   return (
     <div className="ai-assistant-root">
