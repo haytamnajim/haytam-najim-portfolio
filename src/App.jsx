@@ -185,12 +185,15 @@ export default function App() {
   const [activeSection, setActiveSection] = useState('hero');
   const [activeLayer, setActiveLayer] = useState(1);
   const [filter, setFilter] = useState('all');
+  const [filterTick, setFilterTick] = useState(0);
   const [toast, setToast] = useState('');
   const [contactLoading, setContactLoading] = useState(false);
   const scrollBarRef = useRef(null);
   const firstAccent = useRef(true);
   const themePulseTimerRef = useRef(null);
   const wheelAnchorRef = useRef(null);
+  const heroSectionRef = useRef(null);
+  const portraitWrapRef = useRef(null);
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.fr;
 
@@ -268,7 +271,14 @@ export default function App() {
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return;
     const revealItems = document.querySelectorAll('.section-header, .flagship-card, .subgrid-card, .bento-card, .stack-card, .about-grid, .contact-card');
-    revealItems.forEach((item) => item.classList.add('reveal-item'));
+    revealItems.forEach((item) => {
+      item.classList.add('reveal-item');
+      const parent = item.parentElement;
+      if (parent && (parent.classList.contains('bento-grid') || parent.classList.contains('stack-grid') || parent.classList.contains('flagship-subgrid'))) {
+        const index = Array.from(parent.children).indexOf(item);
+        if (index > 0) item.style.setProperty('--reveal-delay', `${Math.min(index * 70, 350)}ms`);
+      }
+    });
     const observer = new IntersectionObserver((entries, revealObserver) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -276,10 +286,47 @@ export default function App() {
           revealObserver.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+    }, { threshold: 0.08, rootMargin: '0px 0px -28px 0px' });
     revealItems.forEach((item) => observer.observe(item));
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const heroEl = heroSectionRef.current;
+    const wrapEl = portraitWrapRef.current;
+    if (!heroEl || !wrapEl) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    const onPointerMove = (event) => {
+      if (event.pointerType && event.pointerType !== 'mouse') return;
+      const rect = heroEl.getBoundingClientRect();
+      const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      wrapEl.style.setProperty('--px', `${(nx * 10).toFixed(2)}px`);
+      wrapEl.style.setProperty('--py', `${(ny * 8).toFixed(2)}px`);
+    };
+
+    const onPointerLeave = () => {
+      wrapEl.style.setProperty('--px', '0px');
+      wrapEl.style.setProperty('--py', '0px');
+    };
+
+    heroEl.addEventListener('pointermove', onPointerMove, { passive: true });
+    heroEl.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    return () => {
+      heroEl.removeEventListener('pointermove', onPointerMove);
+      heroEl.removeEventListener('pointerleave', onPointerLeave);
+    };
+  }, []);
+
+  const handleCardSpotlight = (event) => {
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    const card = event.target.closest?.('.glass-card, .hud-card');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${(event.clientX - rect.left).toFixed(1)}px`);
+    card.style.setProperty('--my', `${(event.clientY - rect.top).toFixed(1)}px`);
+  };
 
   useEffect(() => {
     let played = false;
@@ -475,10 +522,69 @@ export default function App() {
         t={t.nav}
       />
 
-      <main>
-        <section id="hero" className="hero-section">
+      <main onPointerMove={handleCardSpotlight}>
+        <section id="hero" className="hero-section" ref={heroSectionRef}>
           <div className="hero-bg-grid" aria-hidden="true"><div className="grid-line line-1" /><div className="grid-line line-2" /><div className="grid-line line-3" /></div>
-          <div className="hero-wordmark-svg" aria-hidden="true"><svg viewBox="0 0 1000 215" preserveAspectRatio="xMidYMid meet"><text x="0" y="205" fontSize="270" textLength="1000" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text></svg></div>
+          <div className="hero-wordmark-svg" aria-hidden="true">
+            <svg viewBox="0 0 1000 215" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <clipPath id="portfolio-letter-clip">
+                  <text x="0" y="205" fontSize="270" textLength="1000" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text>
+                </clipPath>
+                <linearGradient id="portfolio-data-sweep" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="transparent" />
+                  <stop offset="45%" stopColor="var(--accent-red)" stopOpacity="0.22" />
+                  <stop offset="50%" stopColor="#ffffff" stopOpacity="0.35" />
+                  <stop offset="55%" stopColor="var(--accent-red)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="transparent" />
+                </linearGradient>
+                <pattern id="portfolio-micro-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--accent-red)" strokeWidth="0.45" strokeOpacity="0.2" />
+                </pattern>
+              </defs>
+
+              <text className="wordmark-base" x="0" y="205" fontSize="270" textLength="1000" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text>
+
+              <g clipPath="url(#portfolio-letter-clip)">
+                <rect x="0" y="0" width="1000" height="215" fill="url(#portfolio-micro-grid)" />
+
+                {/* Static AI circuit backbone */}
+                <g className="circuit-backbone" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M 10 58 H 145 L 175 88 H 325 L 355 58 H 510 L 545 92 H 720 L 755 58 H 990" />
+                  <path d="M 10 112 H 215 L 245 142 H 430 L 465 107 H 640 L 675 142 H 850 L 885 112 H 990" />
+                  <path d="M 10 166 H 130 L 160 136 H 295 L 325 166 H 555 L 590 131 H 775 L 810 166 H 990" />
+                  <path d="M 175 20 V 88 M 355 58 V 185 M 545 92 V 195 M 755 18 V 131 M 885 35 V 175" />
+                </g>
+
+                {/* Flowing energy pulses along the circuits */}
+                <g className="circuit-pulses" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path className="circuit-pulse pulse-1" d="M 10 58 H 145 L 175 88 H 325 L 355 58 H 510 L 545 92 H 720 L 755 58 H 990" />
+                  <path className="circuit-pulse pulse-2" d="M 10 112 H 215 L 245 142 H 430 L 465 107 H 640 L 675 142 H 850 L 885 112 H 990" />
+                  <path className="circuit-pulse pulse-3" d="M 10 166 H 130 L 160 136 H 295 L 325 166 H 555 L 590 131 H 775 L 810 166 H 990" />
+                  <path className="circuit-pulse pulse-4" d="M 990 88 H 845 L 810 120 H 635 L 600 88 H 410 L 375 120 H 190 L 155 88 H 10" />
+                </g>
+
+                {/* Neural nodes at circuit junctions */}
+                <g className="circuit-nodes">
+                  <circle className="circuit-node n-1" cx="72" cy="58" r="3.4" />
+                  <circle className="circuit-node n-2" cx="175" cy="88" r="4" />
+                  <circle className="circuit-node n-3" cx="245" cy="142" r="3.6" />
+                  <circle className="circuit-node n-4" cx="355" cy="58" r="4.2" />
+                  <circle className="circuit-node n-5" cx="465" cy="107" r="3.5" />
+                  <circle className="circuit-node n-6" cx="545" cy="92" r="4.2" />
+                  <circle className="circuit-node n-7" cx="640" cy="107" r="3.5" />
+                  <circle className="circuit-node n-8" cx="755" cy="58" r="4" />
+                  <circle className="circuit-node n-9" cx="850" cy="142" r="3.6" />
+                  <circle className="circuit-node n-10" cx="935" cy="112" r="3.8" />
+                </g>
+
+                {/* Subtle data sweep beam across P -> O */}
+                <rect className="wordmark-data-beam" x="-260" y="0" width="260" height="215" fill="url(#portfolio-data-sweep)" />
+              </g>
+
+              <text className="wordmark-stroke" x="0" y="205" fontSize="270" textLength="1000" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text>
+            </svg>
+          </div>
           <div className="hero-stage-grid">
             <div className="hero-flank left-flank">
               <div className="hero-script">{t.hero.greeting}</div>
@@ -509,7 +615,7 @@ export default function App() {
             </div>
 
             <div className="hero-center-col">
-              <div className="hero-cutout-wrap">
+              <div className="hero-cutout-wrap" ref={portraitWrapRef}>
                 <div className="hero-portrait-panel" aria-hidden="true" />
                 <img src="/haytam-photo.jpg" alt="HAITAM NAJIM" className="hero-cutout-img" width="480" height="480" loading="eager" />
                 <div className="cutout-status-badge"><span className="status-pulse-red">●</span><span>{t.hero.statusBadge}</span></div>
@@ -628,8 +734,14 @@ export default function App() {
                         </button>
                       ))}
                     </div>
+                    <div className="explorer-progress" aria-hidden="true">
+                      <span
+                        className="explorer-progress-fill"
+                        style={{ width: `${(activeLayer / 7) * 100}%` }}
+                      />
+                    </div>
                     <div className="layer-inspector-pane">
-                      <div id="layer-content">
+                      <div id="layer-content" key={`layer-${activeLayer}-${lang}`} className="layer-content-animated">
                         <div className="layer-inspect-badge" id="layer-inspect-id">{activeLayerData.badge}</div>
                         <h4 className="layer-inspect-title" id="layer-inspect-title">{activeLayerData.title}</h4>
                         <p className="layer-inspect-desc" id="layer-inspect-desc">{activeLayerData.desc}</p>
@@ -678,7 +790,12 @@ export default function App() {
                     type="button"
                     className={`filter-btn ${filter === item.value ? 'active' : ''}`}
                     data-filter={item.value}
-                    onClick={() => setFilter(item.value)}
+                    onClick={() => {
+                      if (filter !== item.value) {
+                        setFilter(item.value);
+                        setFilterTick((n) => n + 1);
+                      }
+                    }}
                   >
                     {item.label}
                   </button>
@@ -686,25 +803,29 @@ export default function App() {
               </div>
             </div>
             <div className="bento-grid">
-              {t.matrix.projects.map((project) => (
-                <div
-                  key={project.id}
-                  className={`glass-card bento-card ${filter === 'all' || filter === project.category ? '' : 'hidden'}`}
-                  data-category={project.category}
-                >
-                  <div className="bento-top">
-                    <span className="category-chip">{project.chip}</span>
-                    <span className="bento-id">#{project.id}</span>
-                  </div>
-                  <h3 className="bento-title">{project.title}</h3>
-                  <p className="bento-desc">{project.desc}</p>
-                  <div className="bento-footer">
-                    <div className="bento-tags">
-                      {project.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}
+              {t.matrix.projects.map((project, index) => {
+                const isVisible = filter === 'all' || filter === project.category;
+                return (
+                  <div
+                    key={filterTick > 0 ? `${filterTick}-${project.id}` : project.id}
+                    className={`glass-card bento-card ${isVisible && filterTick > 0 ? 'is-filtered-in' : ''} ${isVisible ? '' : 'hidden'}`}
+                    style={filterTick > 0 ? { '--filter-delay': `${index * 45}ms` } : undefined}
+                    data-category={project.category}
+                  >
+                    <div className="bento-top">
+                      <span className="category-chip">{project.chip}</span>
+                      <span className="bento-id">#{project.id}</span>
+                    </div>
+                    <h3 className="bento-title">{project.title}</h3>
+                    <p className="bento-desc">{project.desc}</p>
+                    <div className="bento-footer">
+                      <div className="bento-tags">
+                        {project.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </section>

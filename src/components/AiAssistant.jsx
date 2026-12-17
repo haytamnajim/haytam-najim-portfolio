@@ -317,7 +317,7 @@ function renderFormattedText(text, isStreaming = false) {
   });
 }
 
-function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
+function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening, isWaving }) {
   const stageRef = useRef(null);
 
   const handlePointerMove = (event) => {
@@ -338,8 +338,9 @@ function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
   };
 
   const isNoting = aiPhase === 'writing' || isListening;
-  const isBusy = aiPhase === 'thinking' || isNoting || isSpeaking;
-  const badgeLabel = aiPhase === 'thinking' ? 'THINK' : isNoting ? 'NOTE' : 'AI';
+  const showWaveHand = isWaving && aiPhase === 'idle' && !isNoting;
+  const isBusy = aiPhase === 'thinking' || isNoting || isSpeaking || showWaveHand;
+  const badgeLabel = aiPhase === 'thinking' ? 'THINK' : isNoting ? 'NOTE' : showWaveHand ? 'HI!' : 'AI';
 
   return (
     <div
@@ -349,6 +350,7 @@ function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
         isOpen ? 'is-open' : '',
         isBusy ? 'is-thinking' : '',
         isListening ? 'is-listening' : '',
+        showWaveHand ? 'is-waving' : '',
         aiPhase !== 'idle' ? `phase-${aiPhase}` : isListening ? 'phase-writing' : '',
       ]
         .filter(Boolean)
@@ -399,6 +401,43 @@ function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
             </svg>
           </div>
 
+          {/* 3D AI Waving Cyber-Hand ("il salue") */}
+          {showWaveHand && (
+            <div className="ai-3d-hand">
+              <svg className="ai-hand-svg" viewBox="0 0 36 40" width="30" height="33" fill="none">
+                <defs>
+                  <linearGradient id="aiHandBody" x1="6" y1="6" x2="30" y2="36" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="45%" stopColor="#d4d4dc" />
+                    <stop offset="100%" stopColor="#3f3f4e" />
+                  </linearGradient>
+                  <linearGradient id="aiHandPalm" x1="12" y1="18" x2="26" y2="33" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#272734" />
+                    <stop offset="100%" stopColor="#0e0e14" />
+                  </linearGradient>
+                </defs>
+                {/* Motion wave arcs */}
+                <path className="ai-wave-arc ai-wave-arc-1" d="M5.5 13C3.8 10.2 4.2 6.8 6.5 4.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                <path className="ai-wave-arc ai-wave-arc-2" d="M2.5 15.5C0.3 11.4 0.9 6.2 4.2 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                {/* 3D Robotic / AI Fingers */}
+                <rect x="11.5" y="7" width="3.6" height="12.5" rx="1.8" transform="rotate(-10 11.5 7)" fill="url(#aiHandBody)" stroke="#181822" strokeWidth="0.8" />
+                <rect x="16.2" y="4.5" width="3.8" height="14.5" rx="1.9" transform="rotate(-2 16.2 4.5)" fill="url(#aiHandBody)" stroke="#181822" strokeWidth="0.8" />
+                <rect x="21" y="6.2" width="3.6" height="13.5" rx="1.8" transform="rotate(6 21 6.2)" fill="url(#aiHandBody)" stroke="#181822" strokeWidth="0.8" />
+                <rect x="25.4" y="10.2" width="3.3" height="10.5" rx="1.65" transform="rotate(14 25.4 10.2)" fill="url(#aiHandBody)" stroke="#181822" strokeWidth="0.8" />
+                {/* Thumb */}
+                <rect x="7" y="19" width="3.8" height="9.5" rx="1.9" transform="rotate(-38 7 19)" fill="url(#aiHandBody)" stroke="#181822" strokeWidth="0.8" />
+                {/* 3D Sculpted Palm */}
+                <rect x="11.5" y="16.5" width="16.5" height="14.5" rx="5.5" fill="url(#aiHandBody)" stroke="#181822" strokeWidth="0.9" />
+                <rect x="14" y="19" width="11.5" height="9.2" rx="3.5" fill="url(#aiHandPalm)" />
+                {/* Glowing AI Palm Core */}
+                <circle cx="19.7" cy="23.6" r="2.7" fill="currentColor" />
+                <circle cx="19.7" cy="23.6" r="1.2" fill="#ffffff" />
+                {/* Cyber Wrist Cuff */}
+                <rect x="14" y="31.5" width="11.5" height="4.2" rx="2" fill="currentColor" stroke="#ffffff" strokeWidth="0.8" />
+              </svg>
+            </div>
+          )}
+
           {/* Phase 1: Thinking Thought Cloud ("il réfléchit") */}
           {aiPhase === 'thinking' && (
             <div className="ai-3d-thought">
@@ -441,7 +480,17 @@ function Ai3DIcon({ isOpen, aiPhase, isSpeaking, isListening }) {
         </div>
       </div>
 
-      <span className={`ai-trigger-badge ${aiPhase === 'thinking' ? 'is-thinking' : isNoting ? 'is-writing' : ''}`}>
+      <span
+        className={`ai-trigger-badge ${
+          aiPhase === 'thinking'
+            ? 'is-thinking'
+            : isNoting
+              ? 'is-writing'
+              : showWaveHand
+                ? 'is-waving'
+                : ''
+        }`}
+      >
         <span className="ai-badge-dot" />
         <span>{badgeLabel}</span>
       </span>
@@ -453,6 +502,7 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
   const copy = AI_COPY[lang] || AI_COPY.fr;
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [welcomeWave, setWelcomeWave] = useState(true);
   const [typedCount, setTypedCount] = useState(0);
   const [messages, setMessages] = useState(() => [copy.initialMessage]);
   const [input, setInput] = useState('');
@@ -519,6 +569,18 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
   };
 
   useEffect(() => clearTimers, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWelcomeWave(false), 3400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    setWelcomeWave(true);
+    const timer = window.setTimeout(() => setWelcomeWave(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
 
   const sendPrompt = (textToSend) => {
     const clean = textToSend.trim();
@@ -772,6 +834,7 @@ export default function AiAssistant({ lang = 'fr', onToggleLang, onCopyEmail, to
           aiPhase={aiPhase}
           isSpeaking={isHovered && !isOpen && typedCount < copy.hoverGreeting.length}
           isListening={isOpen && aiPhase === 'idle' && input.length > 0}
+          isWaving={isHovered || welcomeWave}
         />
         {isHovered && !isOpen && (
           <div className="ai-speech-bubble" aria-hidden="true">
