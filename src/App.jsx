@@ -232,6 +232,7 @@ export default function App() {
   const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
   const [contactHighlight, setContactHighlight] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [lightboxWorkflow, setLightboxWorkflow] = useState(null);
   const [cvOpen, setCvOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const scrollBarRef = useRef(null);
@@ -917,6 +918,57 @@ export default function App() {
           </div>
         </section>
 
+        <div className="section-divider-bar" aria-hidden="true"><span className="divider-coord">{t.dividers.flowmarket}</span><span className="divider-line" /><span className="divider-index">LIVE [n8n]</span></div>
+
+        <section id="flowmarket" className="section">
+          <div className="section-container">
+            <div className="section-header">
+              <div className="section-tag">{t.flowmarket.tag}</div>
+              <h2 className="section-title">{t.flowmarket.title}</h2>
+              <p className="section-desc">{t.flowmarket.desc}</p>
+            </div>
+
+            <div className="flowmarket-grid">
+              {t.flowmarket.items.map((wf) => (
+                <article key={wf.id} className="glass-card workflow-shot-card">
+                  <button
+                    type="button"
+                    className="workflow-shot-frame"
+                    onClick={() => setLightboxWorkflow(wf)}
+                    aria-label={`${t.flowmarket.zoomHint}: ${wf.title}`}
+                  >
+                    <img src={wf.image} alt={wf.title} loading="lazy" className="workflow-shot-img" />
+                    <span className="workflow-zoom-pill">⊕ {t.flowmarket.zoomHint}</span>
+                  </button>
+                  <div className="workflow-shot-body">
+                    <div className="subgrid-badge-row">
+                      <span className="flagship-badge">{wf.badge}</span>
+                      <span className="bento-id">#{wf.id}</span>
+                    </div>
+                    <h3 className="workflow-shot-title">{wf.title}</h3>
+                    <div className="workflow-pipeline-strip">{wf.pipeline}</div>
+                    <p className="workflow-shot-desc">{wf.desc}</p>
+                    <div className="subgrid-footer">
+                      {wf.tags.map((tag) => <span key={tag} className="tech-tag">{tag}</span>)}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="workflow-cta-row">
+              <a
+                href={t.flowmarket.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-crimson workflow-cta-btn"
+              >
+                <span>{t.flowmarket.viewAllBtn}</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
         <div className="section-divider-bar" aria-hidden="true"><span className="divider-coord">{t.dividers.matrix}</span><span className="divider-line" /><span className="divider-index">INDEX [03 / 06]</span></div>
 
         <section id="projects" className="section">
@@ -1300,6 +1352,42 @@ export default function App() {
         onClose={() => setSelectedProject(null)}
         onDiscuss={handleDiscussProject}
       />
+
+      {lightboxWorkflow && (
+        <div
+          className="workflow-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxWorkflow.title}
+          onClick={() => setLightboxWorkflow(null)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setLightboxWorkflow(null);
+          }}
+        >
+          <div className="workflow-lightbox-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="workflow-lightbox-header">
+              <div>
+                <span className="flagship-badge">{lightboxWorkflow.badge}</span>
+                <h3 className="workflow-lightbox-title">{lightboxWorkflow.title}</h3>
+              </div>
+              <button
+                type="button"
+                className="workflow-lightbox-close"
+                aria-label={t.flowmarket.closeAria}
+                onClick={() => setLightboxWorkflow(null)}
+                autoFocus
+              >
+                ✕
+              </button>
+            </div>
+            <div className="workflow-lightbox-img-wrap">
+              <img src={lightboxWorkflow.image} alt={lightboxWorkflow.title} className="workflow-lightbox-img" />
+            </div>
+            <div className="workflow-pipeline-strip">{lightboxWorkflow.pipeline}</div>
+            <p className="workflow-shot-desc">{lightboxWorkflow.desc}</p>
+          </div>
+        </div>
+      )}
 
       <CvModal
         isOpen={cvOpen}
