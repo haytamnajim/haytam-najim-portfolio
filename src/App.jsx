@@ -885,7 +885,21 @@ export default function App() {
                     <div className="subgrid-top">
                       <div className="subgrid-badge-row">
                         <div className="flagship-badge">{card.badge}</div>
-                        <span className="card-inspect-hint">{t.flagships.inspectBtn}</span>
+                        <div className="card-header-actions">
+                          {card.liveUrl && (
+                            <a
+                              href={card.liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="card-live-link"
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
+                            >
+                              Live ↗
+                            </a>
+                          )}
+                          <span className="card-inspect-hint">{t.flagships.inspectBtn}</span>
+                        </div>
                       </div>
                       <h3 className="subgrid-title">{card.title}</h3>
                       <p className="subgrid-desc">{card.desc}</p>
@@ -959,7 +973,21 @@ export default function App() {
                       <div className="bento-tags">
                         {project.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}
                       </div>
-                      <span className="card-inspect-hint">{t.matrix.inspectBtn}</span>
+                      <div className="card-header-actions">
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="card-live-link"
+                            onClick={(e) => e.stopPropagation()}
+                            onKeyDown={(e) => e.stopPropagation()}
+                          >
+                            Live ↗
+                          </a>
+                        )}
+                        <span className="card-inspect-hint">{t.matrix.inspectBtn}</span>
+                      </div>
                     </div>
                   </div>
                 );

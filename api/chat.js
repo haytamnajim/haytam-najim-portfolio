@@ -24,17 +24,21 @@ Keep answers concise, warm, well-structured (bullet points with "• " when help
   • Website: https://haitam-najim.me
 
 === EXPERIENCES & FLAGSHIP PROJECTS ===
-1. DXC Technology Morocco (Feb 2026 – Jul 2026, Rabat, On-site) — Data Science & AI Automation:
+1. FlowMarket — Live n8n Workflows Marketplace (Current, Personal Project, https://flow-market-tau.vercel.app/):
+   - Live Next.js (Turbopack) + Tailwind CSS SaaS marketplace showcasing production-ready n8n automation workflows (Marketing, AI, Finance, HR, E-commerce, Dev, Productivity, Social Media).
+   - Features documented multi-step pipelines (e.g., Webhook → Code → HubSpot → Slack, Stripe → HTML2PDF → Google Drive → Gmail, Telegram → OpenAI → Pinecone → Zendesk), pricing, and an Admin / Auth workspace.
+   - Centralizes Haytam's past and active automation projects online.
+2. DXC Technology Morocco (Feb 2026 – Jul 2026, Rabat, On-site) — Data Science & AI Automation:
    - Built Multi-Agent SAV/Support SaaS back-office orchestrating 7 specialized AI agents:
      L1 Intake (Email, Outlook, ServiceNow), L2 OCR Vision (document extraction), L3 RAG (domain knowledge), L4 Business Rules Engine (SLA/impact prioritization), L5 Controlled LLM Generation (Ollama), L6 Bi-directional ServiceNow Sync (JWT security), L7 Smart Follow-up & Escalation (SLA/CSAT monitoring).
    - Stack: React 19, FastAPI, Ollama, LangChain, LangGraph, RAG, OCR Vision, ServiceNow, JWT.
-2. Ark X Talent Solutions (Oct 2025 – Mar 2026, Casablanca) — AI Workflow & Automation:
+3. Ark X Talent Solutions (Oct 2025 – Mar 2026, Casablanca) — AI Workflow & Automation:
    - Built internal AI workflows and process automations with n8n, AI APIs, Make, Zapier, and cloud tools.
    - OnboardPro (Dec 2025): HR & onboarding SaaS platform with intelligent skill matching, secure GED/document vault, HR Manager approval workflows, and vector semantic search.
    - Stack: Next.js 16, React 19, TypeScript, Tailwind CSS v4, Supabase PostgreSQL + RLS, Qdrant, Docker Compose.
-3. Casa Merchant (Apr – May 2025, Casablanca) — Full Stack Web:
+4. Casa Merchant (Apr – May 2025, Casablanca) — Full Stack Web:
    - Audited the company e-commerce site and engineered a dynamic real-time product stock availability solution.
-4. DevOps & Infrastructure (SYS-05):
+5. DevOps & Infrastructure (SYS-05):
    - Multi-container Docker Compose, Supabase RLS, CI/CD pipelines, Prometheus monitoring.
 
 === TECHNICAL STACK ===

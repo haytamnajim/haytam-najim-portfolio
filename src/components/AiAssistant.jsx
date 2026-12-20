@@ -188,18 +188,38 @@ function buildAssistantReply(rawQuery, lang) {
         };
   }
 
+  if (/(flowmarket|flow.?market|marketplace|vercel)/.test(q)) {
+    return isEn
+      ? {
+          text: '**FlowMarket** (`Next.js`, `Tailwind CSS`, `n8n`, `OpenAI`) is Haitam’s live marketplace of production-ready n8n automation workflows.\nIt showcases his past and active builds across 8 business categories (AI, Finance, HR, Marketing, E-commerce, Dev) with visual pipeline cards and an Admin space.',
+          actions: [
+            { label: 'FlowMarket Live ↗', type: 'link', url: 'https://flow-market-tau.vercel.app/' },
+            { label: 'View Flagships', type: 'scroll', target: '#flagships' },
+          ],
+        }
+      : {
+          text: '**FlowMarket** (`Next.js`, `Tailwind CSS`, `n8n`, `OpenAI`) est la marketplace live de Haitam dédiée aux workflows n8n prêts à l’emploi.\nElle regroupe ses projets passés et actuels dans 8 catégories métier (IA, Finance, RH, Marketing, E-commerce, Dev) avec fiches pipelines et espace Admin.',
+          actions: [
+            { label: 'FlowMarket Live ↗', type: 'link', url: 'https://flow-market-tau.vercel.app/' },
+            { label: 'Voir Flagships', type: 'scroll', target: '#flagships' },
+          ],
+        };
+  }
+
   if (/(projet|project|matrix|portfolio|realisation|system|flagship)/.test(q)) {
     return isEn
       ? {
-          text: 'Here are the core systems deployed by Haitam:\n• **Multi-Agent Support** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Real-Time Inventory** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
+          text: 'Here are the core systems deployed by Haitam:\n• **FlowMarket** (`Next.js`, `Tailwind`, `n8n`, `OpenAI`) — Live Marketplace\n• **Multi-Agent Support** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Real-Time Inventory** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
           actions: [
+            { label: 'FlowMarket Live ↗', type: 'link', url: 'https://flow-market-tau.vercel.app/' },
             { label: 'View Flagships', type: 'scroll', target: '#flagships' },
             { label: 'Open Matrix', type: 'scroll', target: '#projects' },
           ],
         }
       : {
-          text: 'Voici les principaux systèmes déployés par Haitam :\n• **SAV Multi-Agents** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Stock en temps réel** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
+          text: 'Voici les principaux systèmes déployés par Haitam :\n• **FlowMarket** (`Next.js`, `Tailwind`, `n8n`, `OpenAI`) — Marketplace Live\n• **SAV Multi-Agents** (`React 19`, `FastAPI`, `Ollama`, `ServiceNow`)\n• **OnboardPro** (`Next.js 16`, `Supabase`, `Qdrant`)\n• **n8n AI Automation** (`n8n`, `Zapier`, `Make`)\n• **Stock en temps réel** (Casa Merchant)\n• **Docker / CI/CD / Supabase** (`Docker`, `Prometheus`, `RLS`)\n• **RAG & LLM Integration** (`RAG`, `Ollama`, `JWT`).',
           actions: [
+            { label: 'FlowMarket Live ↗', type: 'link', url: 'https://flow-market-tau.vercel.app/' },
             { label: 'Voir Flagships', type: 'scroll', target: '#flagships' },
             { label: 'Ouvrir Matrix', type: 'scroll', target: '#projects' },
           ],
@@ -358,8 +378,15 @@ function inferContextualActions(rawQuery, lang) {
   if (/(formation|etude|diplome|certif|ibm|meta|aws|mongodb|education|degree)/.test(q)) {
     return [{ label: isEn ? 'View Education' : 'Voir Formation', type: 'scroll', target: '#formation' }];
   }
+  if (/(flowmarket|flow.?market|marketplace|vercel)/.test(q)) {
+    return [
+      { label: 'FlowMarket Live ↗', type: 'link', url: 'https://flow-market-tau.vercel.app/' },
+      { label: isEn ? 'View Flagships' : 'Voir Flagships', type: 'scroll', target: '#flagships' },
+    ];
+  }
   if (/(sav|7.?agent|dxc|onboardpro|ark|n8n|casa merchant|projet|project|flagship)/.test(q)) {
     return [
+      { label: 'FlowMarket Live ↗', type: 'link', url: 'https://flow-market-tau.vercel.app/' },
       { label: isEn ? 'View Flagships' : 'Voir Flagships', type: 'scroll', target: '#flagships' },
       { label: 'GitHub ↗', type: 'link', url: 'https://github.com/haytamnajim' },
     ];

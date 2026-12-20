@@ -33,6 +33,7 @@ export default function CommandPalette({
 
       { id: 'act-cv', group: t.groups.actions, label: t.items.actCv, shortcut: 'CV', run: () => onOpenCv() },
       { id: 'act-email', group: t.groups.actions, label: t.items.actCopyEmail, shortcut: 'MAIL', run: () => onCopyEmail() },
+      { id: 'act-flowmarket', group: t.groups.actions, label: t.items.actFlowmarket, shortcut: 'LIVE', run: () => window.open('https://flow-market-tau.vercel.app/', '_blank', 'noopener,noreferrer') },
       { id: 'act-github', group: t.groups.actions, label: t.items.actGithub, shortcut: '↗', run: () => window.open('https://github.com/haytamnajim', '_blank', 'noopener,noreferrer') },
       { id: 'act-linkedin', group: t.groups.actions, label: t.items.actLinkedin, shortcut: '↗', run: () => window.open('https://linkedin.com/in/haytamnajim', '_blank', 'noopener,noreferrer') },
       { id: 'act-swarm', group: t.groups.actions, label: t.items.actSwarm, shortcut: 'SWARM', run: () => onLaunchSwarm() },
