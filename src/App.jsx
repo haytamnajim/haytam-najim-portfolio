@@ -922,24 +922,47 @@ export default function App() {
 
         <section id="flowmarket" className="section">
           <div className="section-container">
-            <div className="section-header">
-              <div className="section-tag">{t.flowmarket.tag}</div>
-              <h2 className="section-title">{t.flowmarket.title}</h2>
-              <p className="section-desc">{t.flowmarket.desc}</p>
+            <div className="flowmarket-header-row">
+              <div className="section-header flowmarket-header-copy">
+                <div className="section-tag">{t.flowmarket.tag}</div>
+                <h2 className="section-title">{t.flowmarket.title}</h2>
+                <p className="section-desc">{t.flowmarket.desc}</p>
+              </div>
+              <a
+                href={t.flowmarket.liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flowmarket-header-cta"
+              >
+                <span className="flowmarket-live-dot" aria-hidden="true" />
+                <span className="flowmarket-header-cta-meta">{t.flowmarket.liveStatus}</span>
+                <span className="flowmarket-header-cta-arrow" aria-hidden="true">↗</span>
+              </a>
             </div>
 
             <div className="flowmarket-grid">
               {t.flowmarket.items.map((wf) => (
                 <article key={wf.id} className="glass-card workflow-shot-card">
-                  <button
-                    type="button"
-                    className="workflow-shot-frame"
-                    onClick={() => setLightboxWorkflow(wf)}
-                    aria-label={`${t.flowmarket.zoomHint}: ${wf.title}`}
-                  >
-                    <img src={wf.image} alt={wf.title} loading="lazy" className="workflow-shot-img" />
-                    <span className="workflow-zoom-pill">⊕ {t.flowmarket.zoomHint}</span>
-                  </button>
+                  <div className="workflow-shot-chrome" aria-hidden="true">
+                    <div className="workflow-chrome-dots">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                    <span className="workflow-chrome-label">{wf.id.toLowerCase()}.n8n.json</span>
+                    <span className="workflow-chrome-badge">LIVE</span>
+                  </div>
+                  <div className="workflow-shot-frame-wrap">
+                    <button
+                      type="button"
+                      className="workflow-shot-frame"
+                      onClick={() => setLightboxWorkflow(wf)}
+                      aria-label={`${t.flowmarket.zoomHint}: ${wf.title}`}
+                    >
+                      <img src={wf.image} alt={wf.title} loading="lazy" className="workflow-shot-img" />
+                      <span className="workflow-zoom-pill">⊕ {t.flowmarket.zoomHint}</span>
+                    </button>
+                  </div>
                   <div className="workflow-shot-body">
                     <div className="subgrid-badge-row">
                       <span className="flagship-badge">{wf.badge}</span>
@@ -956,14 +979,23 @@ export default function App() {
               ))}
             </div>
 
-            <div className="workflow-cta-row">
+            <div className="glass-card workflow-cta-banner">
+              <div className="workflow-cta-copy">
+                <div className="workflow-cta-status">
+                  <span className="flowmarket-live-dot" aria-hidden="true" />
+                  <span>{t.flowmarket.liveStatus}</span>
+                </div>
+                <h3 className="workflow-cta-title">{t.flowmarket.ctaTitle}</h3>
+                <p className="workflow-cta-sub">{t.flowmarket.ctaSub}</p>
+              </div>
               <a
                 href={t.flowmarket.liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-crimson workflow-cta-btn"
+                className="workflow-cta-btn"
               >
                 <span>{t.flowmarket.viewAllBtn}</span>
+                <span className="workflow-cta-arrow" aria-hidden="true">↗</span>
               </a>
             </div>
           </div>

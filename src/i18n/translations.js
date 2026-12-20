@@ -213,7 +213,10 @@ export const TRANSLATIONS = {
       desc: 'Un aperçu concret de 4 automatisations IA conçues sous n8n et hébergées sur ma plateforme FlowMarket, regroupant mes projets passés et actuels.',
       zoomHint: 'Agrandir',
       closeAria: 'Fermer l’aperçu du workflow',
-      viewAllBtn: 'Voir tous les projets sur FlowMarket ↗',
+      liveStatus: 'EN LIGNE · VERCEL',
+      ctaTitle: 'Explorez la marketplace complète',
+      ctaSub: 'Découvrez l’ensemble de mes workflows n8n prêts à déployer et mes projets en cours.',
+      viewAllBtn: 'Voir tous les projets sur FlowMarket',
       liveUrl: 'https://flow-market-tau.vercel.app/',
       items: [
         {
@@ -692,7 +695,10 @@ export const TRANSLATIONS = {
       desc: 'A visual showcase of 4 AI automations built with n8n and published on my FlowMarket platform alongside my past and active projects.',
       zoomHint: 'Expand',
       closeAria: 'Close workflow preview',
-      viewAllBtn: 'View all projects on FlowMarket ↗',
+      liveStatus: 'LIVE · VERCEL',
+      ctaTitle: 'Explore the full marketplace',
+      ctaSub: 'Browse all my production-ready n8n workflows and active automation builds.',
+      viewAllBtn: 'View all projects on FlowMarket',
       liveUrl: 'https://flow-market-tau.vercel.app/',
       items: [
         {
